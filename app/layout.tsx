@@ -1,0 +1,9 @@
+import './globals.css';
+import type { Metadata } from 'next';
+import {LanguageProvider} from '../components/LanguageProvider';
+import AppFeedback from '../components/AppFeedback';
+import {BrandingProvider} from '../components/Branding';
+export const metadata: Metadata = { title: 'Dashboard', description: 'Dashboard interface recreation' };
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <html lang="en"><body><BrandingProvider><LanguageProvider><AppFeedback>{children}</AppFeedback></LanguageProvider></BrandingProvider></body></html>;
+}

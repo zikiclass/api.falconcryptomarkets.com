@@ -1,0 +1,22 @@
+'use client';
+import {useEffect,useRef,useState} from 'react';
+import {CheckCircle2,AlertCircle,Info,X} from 'lucide-react';
+import {useLanguage} from './LanguageProvider';
+import {navigate} from '../lib/navigation';
+type Item={id:number;kind:'success'|'error'|'info';message:string};
+export default function AppFeedback({children}:{children:React.ReactNode}){
+ const [items,setItems]=useState<Item[]>([]);const next=useRef(0);const timers=useRef(new Map<number,ReturnType<typeof setTimeout>>());const last=useRef({message:'',time:0});const clicked=useRef<{button:HTMLButtonElement;time:number}|null>(null);const active=useRef(new Map<number,HTMLButtonElement>());const {t}=useLanguage();
+ useEffect(()=>{
+  function show(kind:Item['kind'],message:string){const now=Date.now();if(last.current.message===kind+message&&now-last.current.time<1600)return;last.current={message:kind+message,time:now};const id=++next.current;setItems(old=>[...old.slice(-2),{id,kind,message}]);timers.current.set(id,setTimeout(()=>{setItems(old=>old.filter(x=>x.id!==id));timers.current.delete(id)},5500))}
+  const onToast=(event:Event)=>{const d=(event as CustomEvent).detail;if(d&&['success','error','info'].includes(d.kind)&&typeof d.message==='string')show(d.kind,d.message)};
+  const onClick=(e:MouseEvent)=>{const el=e.target as Element|null;const button=el?.closest('button');if(button)clicked.current={button,time:Date.now()}};
+  const onSubmit=(e:SubmitEvent)=>{const form=e.target as HTMLFormElement;const button=(e.submitter instanceof HTMLButtonElement?e.submitter:form.querySelector('button[type="submit"],button:not([type])')) as HTMLButtonElement|null;if(button)clicked.current={button,time:Date.now()}};
+  const onLink=(e:MouseEvent)=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const target=(e.target as Element|null)?.closest('a');if(!target||target.target||target.hasAttribute('download'))return;const url=new URL(target.href,location.href);if(url.origin!==location.origin||url.pathname.startsWith('/api/')||(url.pathname===location.pathname&&url.search===location.search))return;e.preventDefault();navigate(url.pathname+url.search+url.hash)};
+  const onRequest=(event:Event)=>{const d=(event as CustomEvent).detail;if(!d)return;if(d.phase==='start'){const item=clicked.current;if(item&&Date.now()-item.time<120000&&item.button.isConnected){active.current.set(d.id,item.button);item.button.classList.add('api-busy');item.button.setAttribute('aria-busy','true')}clicked.current=null}else{const button=active.current.get(d.id);active.current.delete(d.id);if(button&&![...active.current.values()].includes(button)){button.classList.remove('api-busy');button.removeAttribute('aria-busy')}}};
+  window.addEventListener('demo:toast',onToast);window.addEventListener('demo:request',onRequest);document.addEventListener('click',onClick,true);document.addEventListener('click',onLink);document.addEventListener('submit',onSubmit,true);
+  try{const saved=sessionStorage.getItem('demo-toast-next');if(saved){sessionStorage.removeItem('demo-toast-next');const d=JSON.parse(saved);if(d&&typeof d.message==='string')show('success',d.message)}}catch{}
+  return()=>{window.removeEventListener('demo:toast',onToast);window.removeEventListener('demo:request',onRequest);document.removeEventListener('click',onClick,true);document.removeEventListener('click',onLink);document.removeEventListener('submit',onSubmit,true);for(const timer of timers.current.values())clearTimeout(timer);timers.current.clear();for(const b of active.current.values()){b.classList.remove('api-busy');b.removeAttribute('aria-busy')}active.current.clear()};
+ },[]);
+ function dismiss(id:number){const timer=timers.current.get(id);if(timer)clearTimeout(timer);timers.current.delete(id);setItems(old=>old.filter(x=>x.id!==id))}
+ return <>{children}<div className="toast-stack" aria-live="polite" aria-relevant="additions">{items.map(item=>{const Icon=item.kind==='success'?CheckCircle2:item.kind==='error'?AlertCircle:Info;return <div className={'toast toast-'+item.kind} key={item.id} role={item.kind==='error'?'alert':'status'}><span className="toast-icon"><Icon size={19}/></span><div className="toast-copy"><strong>{t(item.kind==='success'?'Success':item.kind==='error'?'Error':'Information')}</strong><span>{t(item.message)}</span></div><button onClick={()=>dismiss(item.id)} aria-label={t('Dismiss notification')}><X size={16}/></button></div>})}</div></>;
+}

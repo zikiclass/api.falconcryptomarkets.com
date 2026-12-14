@@ -1,0 +1,265 @@
+{
+  "head": [
+    "Date",
+    "Trade",
+    "Direction",
+    "Amount",
+    "Entry price",
+    "Profit",
+    "Action"
+  ],
+  "rows": [
+    [
+      "6 months ago",
+      "USDTA1d",
+      "Buy",
+      "999.851809 USDT",
+      "$1.00",
+      "$0.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "EURUSDA3d",
+      "Buy",
+      "1000 USD",
+      "$1.18",
+      "$12,000.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "USDTA6h",
+      "Buy",
+      "15003.499412 USDT",
+      "$1.00",
+      "$27,800.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "AUDJPYA10h",
+      "Buy",
+      "10000 USD",
+      "$110.408",
+      "$13,950.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "EURUSDA3d",
+      "Buy",
+      "10000 USD",
+      "$1.154",
+      "$100,000.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "AAPLA5m",
+      "Sell",
+      "1000 AAPL",
+      "$259.34",
+      "-$30,000.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "AMZNA30m",
+      "Buy",
+      "23.74169 AMZN",
+      "$210.60",
+      "$13,800.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "USDTA4h",
+      "Buy",
+      "7000.475141 USDT",
+      "$1.00",
+      "$14,500.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "AAPLA2m",
+      "Buy",
+      "40.531777 AAPL",
+      "$246.72",
+      "$17,516.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "AAPLA10m",
+      "Buy",
+      "48.638132 AAPL",
+      "$246.72",
+      "$16,511.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "USDTA6h",
+      "Buy",
+      "9997.896511 USDT",
+      "$1.00",
+      "$15,670.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "AMZNA1h",
+      "Buy",
+      "5.0158 AMZN",
+      "$199.37",
+      "$12,680.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "USDTA2m",
+      "Buy",
+      "1000.370661 USDT",
+      "$1.00",
+      "$7,000.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "BTCA2m",
+      "Sell",
+      "50000 BTC",
+      "$69,421.633",
+      "$150,000.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "AMZNA1h",
+      "Buy",
+      "23.99808 AMZN",
+      "$208.35",
+      "$5,970.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "ADAA2h",
+      "Buy",
+      "11403.796885 ADA",
+      "$0.263",
+      "$6,300.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "USDTA5m",
+      "Buy",
+      "13991.387189 USDT",
+      "$1.001",
+      "$5,300.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "GOOGL5x2m",
+      "Buy",
+      "24.530162 GOOGL",
+      "$304.36",
+      "$0.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "KO5x10m",
+      "Buy",
+      "242.075699 KO",
+      "$74.77",
+      "$32,100.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "USDT13x2h",
+      "Buy",
+      "12992.192223 USDT",
+      "$1.001",
+      "$40,000.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "EURGBP46x30m",
+      "Buy",
+      "22500 USD",
+      "$0.866",
+      "$7,000.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "EURUSD46x2m",
+      "Buy",
+      "12000 USD",
+      "$1.155",
+      "$16,300.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "TSLA50x1h",
+      "Buy",
+      "171.149144 TSLA",
+      "$368.10",
+      "$4,000.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "AMZN5x5m",
+      "Buy",
+      "34.094783 AMZN",
+      "$205.31",
+      "$12,000.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "AAPL5x4h",
+      "Buy",
+      "40.163869 AAPL",
+      "$248.98",
+      "$13,566.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "XRP25x1h",
+      "Buy",
+      "8584.611973 XRP",
+      "$1.398",
+      "$16,000.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "ETH25x10m",
+      "Buy",
+      "15.382588 ETH",
+      "$2,080.274",
+      "$15,600.00",
+      "Close"
+    ],
+    [
+      "8 months ago",
+      "BTC13x30m",
+      "Buy",
+      "1.019493 BTC",
+      "$68,661.551",
+      "$121,500.00",
+      "Close"
+    ]
+  ]
+}

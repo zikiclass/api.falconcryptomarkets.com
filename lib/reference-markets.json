@@ -1,0 +1,1178 @@
+[
+  {
+    "name": "United States Dollar",
+    "symbol": "USD",
+    "type": "Fiat",
+    "price": "$1.00/USD",
+    "wallet": "324,269.1412 USD"
+  },
+  {
+    "name": "Tether",
+    "symbol": "USDT",
+    "type": "Crypto",
+    "price": "$0.9998/USDT",
+    "wallet": "70,933.2437 USDT"
+  },
+  {
+    "name": "Cardano",
+    "symbol": "ADA",
+    "type": "Crypto",
+    "price": "$0.1236/ADA",
+    "wallet": "11,403.7969 ADA"
+  },
+  {
+    "name": "Ripple",
+    "symbol": "XRP",
+    "type": "Crypto",
+    "price": "$0.7765/XRP",
+    "wallet": "8,584.612 XRP"
+  },
+  {
+    "name": "Google",
+    "symbol": "GOOGL",
+    "type": "Stocks",
+    "price": "$269.55/GOOGL",
+    "wallet": "524.5302 GOOGL"
+  },
+  {
+    "name": "Coca Cola",
+    "symbol": "KO",
+    "type": "Stocks",
+    "price": "$94.16/KO",
+    "wallet": "242.0757 KO"
+  },
+  {
+    "name": "Tesla",
+    "symbol": "TSLA",
+    "type": "Stocks",
+    "price": "$349.10/TSLA",
+    "wallet": "171.1491 TSLA"
+  },
+  {
+    "name": "Apple",
+    "symbol": "AAPL",
+    "type": "Stocks",
+    "price": "$339.27/AAPL",
+    "wallet": "129.3338 AAPL"
+  },
+  {
+    "name": "Amazon",
+    "symbol": "AMZN",
+    "type": "Stocks",
+    "price": "$252.75/AMZN",
+    "wallet": "86.8504 AMZN"
+  },
+  {
+    "name": "Ethereum",
+    "symbol": "ETH",
+    "type": "Crypto",
+    "price": "$1,455.3525/ETH",
+    "wallet": "4.1826 ETH"
+  },
+  {
+    "name": "Bitcoin",
+    "symbol": "BTC",
+    "type": "Crypto",
+    "price": "$46,885.1471/BTC",
+    "wallet": "1.4195 BTC"
+  },
+  {
+    "name": "AAVE",
+    "symbol": "AAVE",
+    "type": "Crypto",
+    "price": "$89.9534/AAVE",
+    "wallet": "0.00 AAVE"
+  },
+  {
+    "name": "Abbot Labs",
+    "symbol": "ABT",
+    "type": "Stocks",
+    "price": "$104.10/ABT",
+    "wallet": "0.00 ABT"
+  },
+  {
+    "name": "Adobe",
+    "symbol": "ADBE",
+    "type": "Stocks",
+    "price": "$207.88/ADBE",
+    "wallet": "0.00 ADBE"
+  },
+  {
+    "name": "Analog Devices",
+    "symbol": "ADI",
+    "type": "Stocks",
+    "price": "$338.55/ADI",
+    "wallet": "0.00 ADI"
+  },
+  {
+    "name": "Aethlon Medical",
+    "symbol": "AEMD",
+    "type": "Stocks",
+    "price": "$5.75/AEMD",
+    "wallet": "0.00 AEMD"
+  },
+  {
+    "name": "American International Group",
+    "symbol": "AIG",
+    "type": "Stocks",
+    "price": "$74.52/AIG",
+    "wallet": "0.00 AIG"
+  },
+  {
+    "name": "Algorand",
+    "symbol": "ALGO",
+    "type": "Crypto",
+    "price": "$0.0953/ALGO",
+    "wallet": "0.00 ALGO"
+  },
+  {
+    "name": "AMC Holdings",
+    "symbol": "AMC",
+    "type": "Stocks",
+    "price": "$3.67/AMC",
+    "wallet": "0.00 AMC"
+  },
+  {
+    "name": "AMD",
+    "symbol": "AMD",
+    "type": "Stocks",
+    "price": "$420.17/AMD",
+    "wallet": "0.00 AMD"
+  },
+  {
+    "name": "American Tower",
+    "symbol": "AMT",
+    "type": "Stocks",
+    "price": "$189.20/AMT",
+    "wallet": "0.00 AMT"
+  },
+  {
+    "name": "Anchor Protocol",
+    "symbol": "ANC",
+    "type": "Crypto",
+    "price": "$0.0035/ANC",
+    "wallet": "0.00 ANC"
+  },
+  {
+    "name": "ApeCoin",
+    "symbol": "APE",
+    "type": "Crypto",
+    "price": "$0.0495/APE",
+    "wallet": "0.00 APE"
+  },
+  {
+    "name": "Alpha Pro Tech",
+    "symbol": "APT",
+    "type": "Stocks",
+    "price": "$5.94/APT",
+    "wallet": "0.00 APT"
+  },
+  {
+    "name": "ASML",
+    "symbol": "ASML",
+    "type": "Stocks",
+    "price": "$1,312.98/ASML",
+    "wallet": "0.00 ASML"
+  },
+  {
+    "name": "Aterian Inc",
+    "symbol": "ATER",
+    "type": "Stocks",
+    "price": "$1.95/ATER",
+    "wallet": "0.00 ATER"
+  },
+  {
+    "name": "Australian Dollar",
+    "symbol": "AUD",
+    "type": "Fiat",
+    "price": "$1.5372/AUD",
+    "wallet": "0.00 AUD"
+  },
+  {
+    "name": "Aurora",
+    "symbol": "AURORA",
+    "type": "Crypto",
+    "price": "$0.0281/AURORA",
+    "wallet": "0.00 AURORA"
+  },
+  {
+    "name": "Avalanche",
+    "symbol": "AVAX",
+    "type": "Crypto",
+    "price": "$5.7078/AVAX",
+    "wallet": "0.00 AVAX"
+  },
+  {
+    "name": "American Express",
+    "symbol": "AXP",
+    "type": "Stocks",
+    "price": "$300.58/AXP",
+    "wallet": "0.00 AXP"
+  },
+  {
+    "name": "Axie Infinity",
+    "symbol": "AXS",
+    "type": "Crypto",
+    "price": "$0.5096/AXS",
+    "wallet": "0.00 AXS"
+  },
+  {
+    "name": "Boeing",
+    "symbol": "BA",
+    "type": "Stocks",
+    "price": "$159.87/BA",
+    "wallet": "0.00 BA"
+  },
+  {
+    "name": "Alibaba",
+    "symbol": "BABA",
+    "type": "Stocks",
+    "price": "$87.25/BABA",
+    "wallet": "0.00 BABA"
+  },
+  {
+    "name": "Bank of America",
+    "symbol": "BAC",
+    "type": "Stocks",
+    "price": "$45.325/BAC",
+    "wallet": "0.00 BAC"
+  },
+  {
+    "name": "Bitcoin Cash",
+    "symbol": "BCH",
+    "type": "Crypto",
+    "price": "$186.3727/BCH",
+    "wallet": "0.00 BCH"
+  },
+  {
+    "name": "Baidu Inc",
+    "symbol": "BIDU",
+    "type": "Stocks",
+    "price": "$65.87/BIDU",
+    "wallet": "0.00 BIDU"
+  },
+  {
+    "name": "Bristol Myers",
+    "symbol": "BMY",
+    "type": "Stocks",
+    "price": "$59.91/BMY",
+    "wallet": "0.00 BMY"
+  },
+  {
+    "name": "Boring DAO",
+    "symbol": "BORING",
+    "type": "Crypto",
+    "price": "$0.0003/BORING",
+    "wallet": "0.00 BORING"
+  },
+  {
+    "name": "Bitcoin SV",
+    "symbol": "BSV",
+    "type": "Crypto",
+    "price": "$14.1234/BSV",
+    "wallet": "0.00 BSV"
+  },
+  {
+    "name": "Bitcoin Gold",
+    "symbol": "BTG",
+    "type": "Crypto",
+    "price": "$0.5857/BTG",
+    "wallet": "0.00 BTG"
+  },
+  {
+    "name": "Citigroup",
+    "symbol": "C",
+    "type": "Stocks",
+    "price": "$107.67/C",
+    "wallet": "0.00 C"
+  },
+  {
+    "name": "Canadian Dollar",
+    "symbol": "CAD",
+    "type": "Fiat",
+    "price": "$1.438/CAD",
+    "wallet": "0.00 CAD"
+  },
+  {
+    "name": "Caterpillar",
+    "symbol": "CAT",
+    "type": "Stocks",
+    "price": "$530.025/CAT",
+    "wallet": "0.00 CAT"
+  },
+  {
+    "name": "Clear Channel Outdoor",
+    "symbol": "CCO",
+    "type": "Stocks",
+    "price": "$2.43/CCO",
+    "wallet": "0.00 CCO"
+  },
+  {
+    "name": "Camber Energy",
+    "symbol": "CEI",
+    "type": "Stocks",
+    "price": "$0.096/CEI",
+    "wallet": "0.00 CEI"
+  },
+  {
+    "name": "Swiss Franc",
+    "symbol": "CHF",
+    "type": "Fiat",
+    "price": "$0.864/CHF",
+    "wallet": "0.00 CHF"
+  },
+  {
+    "name": "Chewy Inc",
+    "symbol": "CHWY",
+    "type": "Stocks",
+    "price": "$26.70/CHWY",
+    "wallet": "0.00 CHWY"
+  },
+  {
+    "name": "Colgate-Palmolive",
+    "symbol": "CL",
+    "type": "Stocks",
+    "price": "$96.59/CL",
+    "wallet": "0.00 CL"
+  },
+  {
+    "name": "Comcast",
+    "symbol": "CMCSA",
+    "type": "Stocks",
+    "price": "$26.38/CMCSA",
+    "wallet": "0.00 CMCSA"
+  },
+  {
+    "name": "Chinese Yuan",
+    "symbol": "CNY",
+    "type": "Fiat",
+    "price": "$6.7017/CNY",
+    "wallet": "0.00 CNY"
+  },
+  {
+    "name": "Costco",
+    "symbol": "COST",
+    "type": "Stocks",
+    "price": "$1,048.58/COST",
+    "wallet": "0.00 COST"
+  },
+  {
+    "name": "Cardiff Oncology Inc",
+    "symbol": "CRDF",
+    "type": "Stocks",
+    "price": "$0.6623/CRDF",
+    "wallet": "0.00 CRDF"
+  },
+  {
+    "name": "Salesforce Inc",
+    "symbol": "CRM",
+    "type": "Stocks",
+    "price": "$164.62/CRM",
+    "wallet": "0.00 CRM"
+  },
+  {
+    "name": "Cronos",
+    "symbol": "CRO",
+    "type": "Crypto",
+    "price": "$0.0348/CRO",
+    "wallet": "0.00 CRO"
+  },
+  {
+    "name": "Cisco",
+    "symbol": "CSCO",
+    "type": "Stocks",
+    "price": "$117.56/CSCO",
+    "wallet": "0.00 CSCO"
+  },
+  {
+    "name": "Chevron",
+    "symbol": "CVX",
+    "type": "Stocks",
+    "price": "$198.48/CVX",
+    "wallet": "0.00 CVX"
+  },
+  {
+    "name": "Dai",
+    "symbol": "DAI",
+    "type": "Crypto",
+    "price": "$1.00/DAI",
+    "wallet": "0.00 DAI"
+  },
+  {
+    "name": "Dash",
+    "symbol": "DASH",
+    "type": "Crypto",
+    "price": "$28.0847/DASH",
+    "wallet": "0.00 DASH"
+  },
+  {
+    "name": "Disney",
+    "symbol": "DIS",
+    "type": "Stocks",
+    "price": "$131.66/DIS",
+    "wallet": "0.00 DIS"
+  },
+  {
+    "name": "Dogecoin",
+    "symbol": "DOGE",
+    "type": "Crypto",
+    "price": "$0.0474/DOGE",
+    "wallet": "0.00 DOGE"
+  },
+  {
+    "name": "Polkadot",
+    "symbol": "DOT",
+    "type": "Crypto",
+    "price": "$0.5595/DOT",
+    "wallet": "0.00 DOT"
+  },
+  {
+    "name": "Ebay",
+    "symbol": "EBAY",
+    "type": "Stocks",
+    "price": "$105.60/EBAY",
+    "wallet": "0.00 EBAY"
+  },
+  {
+    "name": "Ethereum Classic",
+    "symbol": "ETC",
+    "type": "Crypto",
+    "price": "$4.8057/ETC",
+    "wallet": "0.00 ETC"
+  },
+  {
+    "name": "Euro",
+    "symbol": "EUR",
+    "type": "Fiat",
+    "price": "$0.9284/EUR",
+    "wallet": "0.00 EUR"
+  },
+  {
+    "name": "Evmos",
+    "symbol": "EVMOS",
+    "type": "Crypto",
+    "price": "$0.0019/EVMOS",
+    "wallet": "0.00 EVMOS"
+  },
+  {
+    "name": "Meta Platforms Inc",
+    "symbol": "FB",
+    "type": "Stocks",
+    "price": "$43.76/FB",
+    "wallet": "0.00 FB"
+  },
+  {
+    "name": "Artificial Superintelligence Alliance",
+    "symbol": "FET",
+    "type": "Crypto",
+    "price": "$0.086/FET",
+    "wallet": "0.00 FET"
+  },
+  {
+    "name": "Fastly Inc",
+    "symbol": "FSLY",
+    "type": "Stocks",
+    "price": "$17.535/FSLY",
+    "wallet": "0.00 FSLY"
+  },
+  {
+    "name": "British Pound",
+    "symbol": "GBP",
+    "type": "Fiat",
+    "price": "$0.7753/GBP",
+    "wallet": "0.00 GBP"
+  },
+  {
+    "name": "General Electric",
+    "symbol": "GE",
+    "type": "Stocks",
+    "price": "$346.11/GE",
+    "wallet": "0.00 GE"
+  },
+  {
+    "name": "Gevo Inc",
+    "symbol": "GEVO",
+    "type": "Stocks",
+    "price": "$1.48/GEVO",
+    "wallet": "0.00 GEVO"
+  },
+  {
+    "name": "General Motors",
+    "symbol": "GM",
+    "type": "Stocks",
+    "price": "$84.13/GM",
+    "wallet": "0.00 GM"
+  },
+  {
+    "name": "Stepn",
+    "symbol": "GMT",
+    "type": "Crypto",
+    "price": "$0.0043/GMT",
+    "wallet": "0.00 GMT"
+  },
+  {
+    "name": "The Graph",
+    "symbol": "GRT",
+    "type": "Crypto",
+    "price": "$0.014/GRT",
+    "wallet": "0.00 GRT"
+  },
+  {
+    "name": "Goldman Sachs",
+    "symbol": "GS",
+    "type": "Stocks",
+    "price": "$792.40/GS",
+    "wallet": "0.00 GS"
+  },
+  {
+    "name": "Gate Token",
+    "symbol": "GT",
+    "type": "Crypto",
+    "price": "$6.1514/GT",
+    "wallet": "0.00 GT"
+  },
+  {
+    "name": "Hedera",
+    "symbol": "HBAR",
+    "type": "Crypto",
+    "price": "$0.0479/HBAR",
+    "wallet": "0.00 HBAR"
+  },
+  {
+    "name": "Home Depot",
+    "symbol": "HD",
+    "type": "Stocks",
+    "price": "$345.99/HD",
+    "wallet": "0.00 HD"
+  },
+  {
+    "name": "Hex",
+    "symbol": "HEX",
+    "type": "Crypto",
+    "price": "$0.0005/HEX",
+    "wallet": "0.00 HEX"
+  },
+  {
+    "name": "Honeywell",
+    "symbol": "HON",
+    "type": "Stocks",
+    "price": "$227.77/HON",
+    "wallet": "0.00 HON"
+  },
+  {
+    "name": "IBM",
+    "symbol": "IBM",
+    "type": "Stocks",
+    "price": "$275.81/IBM",
+    "wallet": "0.00 IBM"
+  },
+  {
+    "name": "Internet Computer",
+    "symbol": "ICP",
+    "type": "Crypto",
+    "price": "$1.4754/ICP",
+    "wallet": "0.00 ICP"
+  },
+  {
+    "name": "Inmode",
+    "symbol": "INMD",
+    "type": "Stocks",
+    "price": "$12.245/INMD",
+    "wallet": "0.00 INMD"
+  },
+  {
+    "name": "Indian Rupee",
+    "symbol": "INR",
+    "type": "Fiat",
+    "price": "$92.3853/INR",
+    "wallet": "0.00 INR"
+  },
+  {
+    "name": "Intel",
+    "symbol": "INTC",
+    "type": "Stocks",
+    "price": "$54.63/INTC",
+    "wallet": "0.00 INTC"
+  },
+  {
+    "name": "Johnson & Johnson",
+    "symbol": "JNJ",
+    "type": "Stocks",
+    "price": "$258.51/JNJ",
+    "wallet": "0.00 JNJ"
+  },
+  {
+    "name": "JP Morgan",
+    "symbol": "JPM",
+    "type": "Stocks",
+    "price": "$302.94/JPM",
+    "wallet": "0.00 JPM"
+  },
+  {
+    "name": "Japanese Yen",
+    "symbol": "JPY",
+    "type": "Fiat",
+    "price": "$161.7595/JPY",
+    "wallet": "0.00 JPY"
+  },
+  {
+    "name": "Lennar Corporation",
+    "symbol": "LEN",
+    "type": "Stocks",
+    "price": "$75.90/LEN",
+    "wallet": "0.00 LEN"
+  },
+  {
+    "name": "ChainLink",
+    "symbol": "LINK",
+    "type": "Crypto",
+    "price": "$7.2008/LINK",
+    "wallet": "0.00 LINK"
+  },
+  {
+    "name": "Link",
+    "symbol": "LN",
+    "type": "Crypto",
+    "price": "$0.0213/LN",
+    "wallet": "0.00 LN"
+  },
+  {
+    "name": "Litecoin",
+    "symbol": "LTC",
+    "type": "Crypto",
+    "price": "$39.0975/LTC",
+    "wallet": "0.00 LTC"
+  },
+  {
+    "name": "Las Vegas Sands",
+    "symbol": "LVS",
+    "type": "Stocks",
+    "price": "$37.85/LVS",
+    "wallet": "0.00 LVS"
+  },
+  {
+    "name": "MasterCard",
+    "symbol": "MA",
+    "type": "Stocks",
+    "price": "$661.40/MA",
+    "wallet": "0.00 MA"
+  },
+  {
+    "name": "Decentraland",
+    "symbol": "MANA",
+    "type": "Crypto",
+    "price": "$0.0493/MANA",
+    "wallet": "0.00 MANA"
+  },
+  {
+    "name": "Polygon",
+    "symbol": "MATIC",
+    "type": "Crypto",
+    "price": "$0.1958/MATIC",
+    "wallet": "0.00 MATIC"
+  },
+  {
+    "name": "Mondelez",
+    "symbol": "MDLZ",
+    "type": "Stocks",
+    "price": "$64.585/MDLZ",
+    "wallet": "0.00 MDLZ"
+  },
+  {
+    "name": "3M Company",
+    "symbol": "MMM",
+    "type": "Stocks",
+    "price": "$186.53/MMM",
+    "wallet": "0.00 MMM"
+  },
+  {
+    "name": "Monster",
+    "symbol": "MNST",
+    "type": "Stocks",
+    "price": "$42.72/MNST",
+    "wallet": "0.00 MNST"
+  },
+  {
+    "name": "Attria Group",
+    "symbol": "MO",
+    "type": "Stocks",
+    "price": "$75.41/MO",
+    "wallet": "0.00 MO"
+  },
+  {
+    "name": "Marin Software",
+    "symbol": "MRIN",
+    "type": "Stocks",
+    "price": "$0.98/MRIN",
+    "wallet": "0.00 MRIN"
+  },
+  {
+    "name": "Merck",
+    "symbol": "MRK",
+    "type": "Stocks",
+    "price": "$139.18/MRK",
+    "wallet": "0.00 MRK"
+  },
+  {
+    "name": "Morgan Stanley",
+    "symbol": "MS",
+    "type": "Stocks",
+    "price": "$162.22/MS",
+    "wallet": "0.00 MS"
+  },
+  {
+    "name": "Microsoft",
+    "symbol": "MSFT",
+    "type": "Stocks",
+    "price": "$439.48/MSFT",
+    "wallet": "0.00 MSFT"
+  },
+  {
+    "name": "Motorola",
+    "symbol": "MSI",
+    "type": "Stocks",
+    "price": "$548.99/MSI",
+    "wallet": "0.00 MSI"
+  },
+  {
+    "name": "Nexo",
+    "symbol": "NEXO",
+    "type": "Crypto",
+    "price": "$0.5137/NEXO",
+    "wallet": "0.00 NEXO"
+  },
+  {
+    "name": "Netflix",
+    "symbol": "NFLX",
+    "type": "Stocks",
+    "price": "$61.89/NFLX",
+    "wallet": "0.00 NFLX"
+  },
+  {
+    "name": "Nike",
+    "symbol": "NKE",
+    "type": "Stocks",
+    "price": "$34.155/NKE",
+    "wallet": "0.00 NKE"
+  },
+  {
+    "name": "Nvidia",
+    "symbol": "NVDA",
+    "type": "Stocks",
+    "price": "$127.97/NVDA",
+    "wallet": "0.00 NVDA"
+  },
+  {
+    "name": "Novartis",
+    "symbol": "NVS",
+    "type": "Stocks",
+    "price": "$151.71/NVS",
+    "wallet": "0.00 NVS"
+  },
+  {
+    "name": "Origin Protocol",
+    "symbol": "OGN",
+    "type": "Crypto",
+    "price": "$0.0162/OGN",
+    "wallet": "0.00 OGN"
+  },
+  {
+    "name": "OKB",
+    "symbol": "OKB",
+    "type": "Crypto",
+    "price": "$82.8517/OKB",
+    "wallet": "0.00 OKB"
+  },
+  {
+    "name": "Optimism",
+    "symbol": "OP",
+    "type": "Crypto",
+    "price": "$0.0626/OP",
+    "wallet": "0.00 OP"
+  },
+  {
+    "name": "Oracle",
+    "symbol": "ORCL",
+    "type": "Stocks",
+    "price": "$97.16/ORCL",
+    "wallet": "0.00 ORCL"
+  },
+  {
+    "name": "Orion Protocol",
+    "symbol": "ORN",
+    "type": "Crypto",
+    "price": "$1.0716/ORN",
+    "wallet": "0.00 ORN"
+  },
+  {
+    "name": "Pepsico",
+    "symbol": "PEP",
+    "type": "Stocks",
+    "price": "$133.96/PEP",
+    "wallet": "0.00 PEP"
+  },
+  {
+    "name": "Pepe",
+    "symbol": "PEPE",
+    "type": "Crypto",
+    "price": "$0.00/PEPE",
+    "wallet": "0.00 PEPE"
+  },
+  {
+    "name": "Pfizer",
+    "symbol": "PFE",
+    "type": "Stocks",
+    "price": "$27.81/PFE",
+    "wallet": "0.00 PFE"
+  },
+  {
+    "name": "Procter & Gamble",
+    "symbol": "PG",
+    "type": "Stocks",
+    "price": "$173.06/PG",
+    "wallet": "0.00 PG"
+  },
+  {
+    "name": "Pangolin",
+    "symbol": "PNG",
+    "type": "Crypto",
+    "price": "$0.0199/PNG",
+    "wallet": "0.00 PNG"
+  },
+  {
+    "name": "Paypal",
+    "symbol": "PYPL",
+    "type": "Stocks",
+    "price": "$55.47/PYPL",
+    "wallet": "0.00 PYPL"
+  },
+  {
+    "name": "Quant",
+    "symbol": "QNT",
+    "type": "Crypto",
+    "price": "$115.9984/QNT",
+    "wallet": "0.00 QNT"
+  },
+  {
+    "name": "Ferrari",
+    "symbol": "RACE",
+    "type": "Stocks",
+    "price": "$409.325/RACE",
+    "wallet": "0.00 RACE"
+  },
+  {
+    "name": "Rarible",
+    "symbol": "RARI",
+    "type": "Crypto",
+    "price": "$0.0995/RARI",
+    "wallet": "0.00 RARI"
+  },
+  {
+    "name": "Rocket Lab",
+    "symbol": "RKLB",
+    "type": "Stocks",
+    "price": "$55.835/RKLB",
+    "wallet": "0.00 RKLB"
+  },
+  {
+    "name": "Ralph Lauren",
+    "symbol": "RL",
+    "type": "Stocks",
+    "price": "$390.64/RL",
+    "wallet": "0.00 RL"
+  },
+  {
+    "name": "Render",
+    "symbol": "RNDR",
+    "type": "Crypto",
+    "price": "$3.6904/RNDR",
+    "wallet": "0.00 RNDR"
+  },
+  {
+    "name": "Russian Ruble",
+    "symbol": "RUB",
+    "type": "Fiat",
+    "price": "$82.8927/RUB",
+    "wallet": "0.00 RUB"
+  },
+  {
+    "name": "ReWalk Robotics",
+    "symbol": "RWLK",
+    "type": "Stocks",
+    "price": "$1.055/RWLK",
+    "wallet": "0.00 RWLK"
+  },
+  {
+    "name": "Starbucks",
+    "symbol": "SBUX",
+    "type": "Stocks",
+    "price": "$102.75/SBUX",
+    "wallet": "0.00 SBUX"
+  },
+  {
+    "name": "Safepal",
+    "symbol": "SFP",
+    "type": "Crypto",
+    "price": "$0.141/SFP",
+    "wallet": "0.00 SFP"
+  },
+  {
+    "name": "Shiba Inu",
+    "symbol": "SHIB",
+    "type": "Crypto",
+    "price": "$0.00/SHIB",
+    "wallet": "0.00 SHIB"
+  },
+  {
+    "name": "Snap Inc",
+    "symbol": "SNAP",
+    "type": "Stocks",
+    "price": "$5.415/SNAP",
+    "wallet": "0.00 SNAP"
+  },
+  {
+    "name": "Solana",
+    "symbol": "SOL",
+    "type": "Crypto",
+    "price": "$57.2858/SOL",
+    "wallet": "0.00 SOL"
+  },
+  {
+    "name": "Sologenic",
+    "symbol": "SOLO",
+    "type": "Crypto",
+    "price": "$0.8569/SOLO",
+    "wallet": "0.00 SOLO"
+  },
+  {
+    "name": "Square",
+    "symbol": "SQ",
+    "type": "Stocks",
+    "price": "$86.95/SQ",
+    "wallet": "0.00 SQ"
+  },
+  {
+    "name": "SSR Mining",
+    "symbol": "SSRM",
+    "type": "Stocks",
+    "price": "$25.455/SSRM",
+    "wallet": "0.00 SSRM"
+  },
+  {
+    "name": "Sushi",
+    "symbol": "SUSHI",
+    "type": "Crypto",
+    "price": "$0.1294/SUSHI",
+    "wallet": "0.00 SUSHI"
+  },
+  {
+    "name": "At&t",
+    "symbol": "T",
+    "type": "Stocks",
+    "price": "$22.51/T",
+    "wallet": "0.00 T"
+  },
+  {
+    "name": "Teva",
+    "symbol": "TEVA",
+    "type": "Stocks",
+    "price": "$37.23/TEVA",
+    "wallet": "0.00 TEVA"
+  },
+  {
+    "name": "Telos",
+    "symbol": "TLOS",
+    "type": "Crypto",
+    "price": "$0.011/TLOS",
+    "wallet": "0.00 TLOS"
+  },
+  {
+    "name": "Toyota Motor",
+    "symbol": "TM",
+    "type": "Stocks",
+    "price": "$209.50/TM",
+    "wallet": "0.00 TM"
+  },
+  {
+    "name": "T-Mobile",
+    "symbol": "TMUS",
+    "type": "Stocks",
+    "price": "$158.235/TMUS",
+    "wallet": "0.00 TMUS"
+  },
+  {
+    "name": "Toncoin",
+    "symbol": "TON",
+    "type": "Crypto",
+    "price": "$0.1825/TON",
+    "wallet": "0.00 TON"
+  },
+  {
+    "name": "TripAdvisor",
+    "symbol": "TRIP",
+    "type": "Stocks",
+    "price": "$7.945/TRIP",
+    "wallet": "0.00 TRIP"
+  },
+  {
+    "name": "Tron",
+    "symbol": "TRX",
+    "type": "Crypto",
+    "price": "$0.2777/TRX",
+    "wallet": "0.00 TRX"
+  },
+  {
+    "name": "TSMC",
+    "symbol": "TSM",
+    "type": "Stocks",
+    "price": "$330.76/TSM",
+    "wallet": "0.00 TSM"
+  },
+  {
+    "name": "Twitter",
+    "symbol": "TWTR",
+    "type": "Stocks",
+    "price": "$53.83/TWTR",
+    "wallet": "0.00 TWTR"
+  },
+  {
+    "name": "United Health Group",
+    "symbol": "UNH",
+    "type": "Stocks",
+    "price": "$341.67/UNH",
+    "wallet": "0.00 UNH"
+  },
+  {
+    "name": "Uniswap",
+    "symbol": "UNI",
+    "type": "Crypto",
+    "price": "$4.0078/UNI",
+    "wallet": "0.00 UNI"
+  },
+  {
+    "name": "USD Coin",
+    "symbol": "USDC",
+    "type": "Crypto",
+    "price": "$1.0004/USDC",
+    "wallet": "0.00 USDC"
+  },
+  {
+    "name": "Visa",
+    "symbol": "V",
+    "type": "Stocks",
+    "price": "$429.315/V",
+    "wallet": "0.00 V"
+  },
+  {
+    "name": "Velo",
+    "symbol": "VELO",
+    "type": "Crypto",
+    "price": "$0.0018/VELO",
+    "wallet": "0.00 VELO"
+  },
+  {
+    "name": "Vechain",
+    "symbol": "VET",
+    "type": "Crypto",
+    "price": "$0.004/VET",
+    "wallet": "0.00 VET"
+  },
+  {
+    "name": "Verizon",
+    "symbol": "VZ",
+    "type": "Stocks",
+    "price": "$47.92/VZ",
+    "wallet": "0.00 VZ"
+  },
+  {
+    "name": "Wells Fargo",
+    "symbol": "WFC",
+    "type": "Stocks",
+    "price": "$75.59/WFC",
+    "wallet": "0.00 WFC"
+  },
+  {
+    "name": "Wing Finance",
+    "symbol": "WING",
+    "type": "Crypto",
+    "price": "$0.1366/WING",
+    "wallet": "0.00 WING"
+  },
+  {
+    "name": "Walmart",
+    "symbol": "WMT",
+    "type": "Stocks",
+    "price": "$124.15/WMT",
+    "wallet": "0.00 WMT"
+  },
+  {
+    "name": "Onyxcoin",
+    "symbol": "XCN",
+    "type": "Crypto",
+    "price": "$0.0025/XCN",
+    "wallet": "0.00 XCN"
+  },
+  {
+    "name": "XDC Network",
+    "symbol": "XDC",
+    "type": "Crypto",
+    "price": "$0.0251/XDC",
+    "wallet": "0.00 XDC"
+  },
+  {
+    "name": "Stellar",
+    "symbol": "XLM",
+    "type": "Crypto",
+    "price": "$0.1228/XLM",
+    "wallet": "0.00 XLM"
+  },
+  {
+    "name": "Monero",
+    "symbol": "XMR",
+    "type": "Crypto",
+    "price": "$379.00/XMR",
+    "wallet": "0.00 XMR"
+  },
+  {
+    "name": "Exxon Mobil",
+    "symbol": "XOM",
+    "type": "Stocks",
+    "price": "$152.53/XOM",
+    "wallet": "0.00 XOM"
+  },
+  {
+    "name": "Proton",
+    "symbol": "XPR",
+    "type": "Crypto",
+    "price": "$0.0013/XPR",
+    "wallet": "0.00 XPR"
+  },
+  {
+    "name": "XRP Healthcare",
+    "symbol": "XRPH",
+    "type": "Crypto",
+    "price": "$0.0417/XRPH",
+    "wallet": "0.00 XRPH"
+  },
+  {
+    "name": "Tezos",
+    "symbol": "XTZ",
+    "type": "Crypto",
+    "price": "$0.1875/XTZ",
+    "wallet": "0.00 XTZ"
+  },
+  {
+    "name": "South African Rand",
+    "symbol": "ZAR",
+    "type": "Fiat",
+    "price": "$17.521/ZAR",
+    "wallet": "0.00 ZAR"
+  },
+  {
+    "name": "Zcash",
+    "symbol": "ZEC",
+    "type": "Crypto",
+    "price": "$715.1553/ZEC",
+    "wallet": "0.00 ZEC"
+  }
+]
