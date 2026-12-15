@@ -7,9 +7,9 @@ export const metadata: Metadata = {
   title: "Dashboard",
   description: "Dashboard interface recreation",
   icons: {
-    icon: "/assets/logo.svg",
-    shortcut: "/assets/logo.svg",
-    apple: "/assets/logo.svg",
+    icon: "/assets/falcon.svg",
+    shortcut: "/assets/falcon.svg",
+    apple: "/assets/falcon.svg",
   },
 };
 export default function RootLayout({
