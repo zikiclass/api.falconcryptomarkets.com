@@ -22,6 +22,11 @@ import markets from "../lib/reference-markets.json";
 import rawTables from "../lib/reference-tables.json";
 import experts from "../lib/reference-experts.json";
 import { projects, plans, signals, pools } from "../lib/reference-products";
+
+type WalletBalance = {
+  currency: string;
+  balance: string | number;
+};
 const currency = (value: string) => {
   let n = Number(value.replace(/[^\d.-]/g, ""));
   return Number.isFinite(n) ? n : 0;
@@ -172,6 +177,7 @@ function Transactions({ kind }: { kind: "deposit" | "withdraw" }) {
   );
 
   const { mode } = useSandbox();
+
   const t = rawTables[kind][0];
   const title = kind === "deposit" ? "Deposits" : "Withdrawals";
 
@@ -1806,6 +1812,68 @@ function Assets({ isMarket = false }: { isMarket?: boolean }) {
     [filter, setFilter] = useState("All assets"),
     [favs, setFavs] = useState<string[]>([]);
   const { mode } = useSandbox();
+
+  const [realWallets, setRealWallets] = useState<WalletBalance[]>([]);
+  const [demoWallets, setDemoWallets] = useState<WalletBalance[]>([]);
+  const [walletLoading, setWalletLoading] = useState(true);
+
+  const loadWalletBalances = useCallback(async () => {
+    setWalletLoading(true);
+
+    try {
+      const [realResult, demoResult] = await Promise.all([
+        getApi<{ wallets: WalletBalance[] }>("my_wallets"),
+        getApi<{ wallets: WalletBalance[] }>("my_demo_wallets"),
+      ]);
+
+      setRealWallets(realResult.wallets || []);
+      setDemoWallets(demoResult.wallets || []);
+    } catch (error) {
+      console.error("Unable to load wallet balances:", error);
+    } finally {
+      setWalletLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadWalletBalances();
+
+    const refresh = () => void loadWalletBalances();
+
+    window.addEventListener("wallet:refresh", refresh);
+
+    return () => {
+      window.removeEventListener("wallet:refresh", refresh);
+    };
+  }, [loadWalletBalances]);
+
+  const activeWallets = mode === "real" ? realWallets : demoWallets;
+
+  const currencySymbols: Record<string, string> = {
+    USD: "$",
+    EUR: "€",
+    GBP: "£",
+    NGN: "₦",
+    CAD: "C$",
+    AUD: "A$",
+    CHF: "CHF ",
+    JPY: "¥",
+  };
+
+  const formattedWallets = activeWallets.map((wallet) => {
+    const currency = wallet.currency.toUpperCase();
+    const symbol = currencySymbols[currency] || `${currency} `;
+
+    const amount = Number(wallet.balance || 0).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
+    return {
+      currency,
+      display: `${symbol}${amount}`,
+    };
+  });
   const list = markets.filter(
     (m) =>
       (filter === "All assets" ||
@@ -1813,6 +1881,7 @@ function Assets({ isMarket = false }: { isMarket?: boolean }) {
         m.type.toLowerCase() === filter.split(" ")[0].toLowerCase()) &&
       [m.name, m.symbol].join(" ").toLowerCase().includes(query.toLowerCase()),
   );
+
   return (
     <>
       {!isMarket && (
@@ -1821,7 +1890,25 @@ function Assets({ isMarket = false }: { isMarket?: boolean }) {
             <span>
               Total Balance <EyeOff size={14} />
             </span>
-            <strong>{mode === "real" ? "$847,109.12" : "$0.00"}</strong>
+            {walletLoading ? (
+              <strong>Loading...</strong>
+            ) : formattedWallets.length ? (
+              <div className="ref-wallet-balances">
+                <strong className="ref-main-wallet-balance">
+                  {formattedWallets[0].display}
+                </strong>
+
+                {formattedWallets.length > 1 && (
+                  <div className="ref-secondary-wallet-balances">
+                    {formattedWallets.slice(1).map((wallet) => (
+                      <span key={wallet.currency}>/ {wallet.display}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <strong className="portfolio-main-balance">$0.00</strong>
+            )}
             <Allocation />
           </div>
           <div className="ref-summary-card ref-activity">

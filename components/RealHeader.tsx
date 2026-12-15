@@ -67,65 +67,69 @@ export default function RealHeader({
   const [demoWalletLoading, setDemoWalletLoading] = useState(false);
   const [walletLoading, setWalletLoading] = useState(true);
 
-  const loadWallets = useCallback(async () => {
+  const loadWalletBalances = useCallback(async () => {
+    setWalletLoading(true);
+
     try {
-      const r = await getApi<{ wallets: WalletBalance[] }>("my_wallets");
-      setRealWallets(r.wallets || []);
-    } catch {
-      setRealWallets([]);
+      const [realResult, demoResult] = await Promise.all([
+        getApi<{ wallets: WalletBalance[] }>("my_wallets"),
+        getApi<{ wallets: WalletBalance[] }>("my_demo_wallets"),
+      ]);
+
+      setRealWallets(realResult.wallets || []);
+      setDemoWallets(demoResult.wallets || []);
+    } catch (error) {
+      console.error("Unable to load wallet balances:", error);
     } finally {
       setWalletLoading(false);
     }
   }, []);
 
-  const loadDemoWallets = useCallback(async () => {
-    setDemoWalletLoading(true);
-
-    try {
-      const result = await getApi<{ wallets: WalletBalance[] }>(
-        "my_demo_wallets",
-      );
-
-      setDemoWallets(result.wallets || []);
-    } catch (error) {
-      console.error("Unable to load demo wallets:", error);
-    } finally {
-      setDemoWalletLoading(false);
-    }
-  }, []);
-
-  const demoWalletLabel = demoWallets.length
-    ? demoWallets
-        .map((wallet) => {
-          const amount = Number(wallet.balance || 0).toLocaleString("en-US", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          });
-
-          return `${wallet.currency} ${amount}`;
-        })
-        .join(" • ")
-    : demoWalletLoading
-      ? "Loading..."
-      : "USD 0.00";
   useEffect(() => {
-    loadWallets();
-    loadDemoWallets();
+    void loadWalletBalances();
 
-    const refreshWallets = () => {
-      loadWallets();
-      loadDemoWallets();
-    };
+    const refresh = () => void loadWalletBalances();
 
-    window.addEventListener("wallet:refresh", refreshWallets);
-
-    const interval = window.setInterval(refreshWallets, 30000);
+    window.addEventListener("wallet:refresh", refresh);
 
     return () => {
-      window.removeEventListener("wallet:refresh", refreshWallets);
-      window.clearInterval(interval);
+      window.removeEventListener("wallet:refresh", refresh);
     };
-  }, [loadWallets, loadDemoWallets]);
+  }, [loadWalletBalances]);
+
+  const currencySymbols: Record<string, string> = {
+    USD: "$",
+    EUR: "€",
+    GBP: "£",
+    NGN: "₦",
+    CAD: "C$",
+    AUD: "A$",
+    CHF: "CHF ",
+    JPY: "¥",
+  };
+
+  const activeWallets = mode === "real" ? realWallets : demoWallets;
+
+  const formattedWallets = activeWallets.map((wallet) => {
+    const currency = wallet.currency.toUpperCase();
+    const symbol = currencySymbols[currency] || `${currency} `;
+
+    const amount = Number(wallet.balance || 0).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
+    return {
+      currency,
+      display: `${symbol}${amount}`,
+    };
+  });
+
+  const balanceLabel = walletLoading
+    ? "Loading..."
+    : formattedWallets.length
+      ? formattedWallets.map((wallet) => wallet.display).join(" / ")
+      : "$0.00";
   const avatar = useRef<HTMLButtonElement>(null);
   const title = section
     .split("-")
@@ -218,21 +222,7 @@ export default function RealHeader({
     ["Total Profits", mode === "real" ? "$1,448,287.00" : "$0.00"],
     ["Total trades", mode === "real" ? "29" : "0"],
   ];
-  const realWalletLabel = walletLoading
-    ? "Loading balance..."
-    : realWallets.length
-      ? realWallets
-          .map(
-            (wallet) =>
-              `${wallet.currency.toUpperCase()} ${Number(
-                wallet.balance,
-              ).toLocaleString("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 8,
-              })}`,
-          )
-          .join(" · ")
-      : "No wallet balance";
+
   return (
     <header className="topbar">
       <div className="page-title">
@@ -255,42 +245,67 @@ export default function RealHeader({
               setOpen(false);
             }}
           >
-            <span>
-              {mode === "real" ? realWalletLabel : money(walletTotal)}
-            </span>
+            <span className="account-switch-balance">{balanceLabel}</span>
+
             <em>{mode.toUpperCase()}</em>
             <ChevronDown size={14} />
           </button>
+
           {account && (
             <div className="account-switch-menu" role="menu">
-              {(["real", "demo"] as const).map((m) => (
-                <button
-                  role="menuitem"
-                  key={m}
-                  className={mode === m ? "selected" : ""}
-                  onClick={() => {
-                    setMode(m);
-                    setAccount(false);
-                  }}
-                >
-                  <span className={"switch-icon " + m}>
-                    {m === "real" ? (
-                      <Wallet size={19} />
-                    ) : (
-                      <BriefcaseBusiness size={19} />
-                    )}
-                  </span>
-                  <span>
-                    <strong>
-                      {m === "real" ? "Real account" : "Demo account"}
-                    </strong>
-                    <small>
-                      {m === "real" ? realWalletLabel : demoWalletLabel}
-                    </small>
-                  </span>
-                  {mode === m && <Check size={16} />}
-                </button>
-              ))}
+              {(["real", "demo"] as const).map((m) => {
+                const wallets = m === "real" ? realWallets : demoWallets;
+
+                const walletLabel = walletLoading
+                  ? "Loading balances..."
+                  : wallets.length
+                    ? wallets
+                        .map((wallet) => {
+                          const currency = wallet.currency.toUpperCase();
+                          const symbol =
+                            currencySymbols[currency] || `${currency} `;
+
+                          const amount = Number(
+                            wallet.balance || 0,
+                          ).toLocaleString("en-US", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          });
+
+                          return `${symbol}${amount}`;
+                        })
+                        .join(" / ")
+                    : "$0.00";
+
+                return (
+                  <button
+                    role="menuitem"
+                    key={m}
+                    className={mode === m ? "selected" : ""}
+                    onClick={() => {
+                      setMode(m);
+                      setAccount(false);
+                    }}
+                  >
+                    <span className={"switch-icon " + m}>
+                      {m === "real" ? (
+                        <Wallet size={19} />
+                      ) : (
+                        <BriefcaseBusiness size={19} />
+                      )}
+                    </span>
+
+                    <span className="account-switch-details">
+                      <strong>
+                        {m === "real" ? "Real account" : "Demo account"}
+                      </strong>
+                      <small>{walletLabel}</small>
+                    </span>
+
+                    {mode === m && <Check size={16} />}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

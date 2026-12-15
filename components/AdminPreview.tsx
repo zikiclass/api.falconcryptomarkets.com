@@ -352,7 +352,7 @@ function formatWalletBalances(wallets?: AdminWalletBalance[]) {
         maximumFractionDigits: 2,
       })}`;
     })
-    .join(" · ");
+    .join(" / ");
 }
 function AdminUsersPanel() {
   const [users, setUsers] = useState<AdminUserRecord[]>([]);

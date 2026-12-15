@@ -64,7 +64,8 @@ export async function getApi<T>(
     } catch {
       throw new ApiError(
         0,
-        "Cannot reach the PHP API. Check the deployment and try again.",
+        // "Cannot reach the PHP API. Check the deployment and try again.",
+        "No network connection. Please check your internet and try again.",
       );
     }
     let body: any;

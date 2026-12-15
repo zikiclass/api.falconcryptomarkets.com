@@ -49,9 +49,28 @@ export default function Dashboard({
   if (failure || !user)
     return (
       <div className="loading-state">
-        <h1>Unable to load your account</h1>
-        <p>{failure || "Please sign in."}</p>
-        <a href="/login/">Go to login</a>
+        <div className="preloader-content">
+          <div className="preloader-logo">
+            <span className="preloader-ring"></span>
+            <span className="preloader-ring preloader-ring-two"></span>
+            <span className="preloader-dot"></span>
+          </div>
+
+          <h2>Loading your dashboard</h2>
+          <p>
+            {failure || "Please wait while we prepare everything for you..."}
+          </p>
+
+          <div className="preloader-progress">
+            <span></span>
+          </div>
+
+          {failure && (
+            <a href="/login/" className="preloader-login">
+              Go to login
+            </a>
+          )}
+        </div>
       </div>
     );
   return (

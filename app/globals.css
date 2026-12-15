@@ -8926,3 +8926,296 @@ button.drawer-primary:active {
 .admin-real-funding-result {
   color: #22c55e;
 }
+.loading-state {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #050505;
+  color: #fff;
+  padding: 24px;
+  text-align: center;
+}
+
+.preloader-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 360px;
+  width: 100%;
+  animation: preloaderFade 0.7s ease both;
+}
+
+.preloader-logo {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preloader-ring {
+  position: absolute;
+  width: 66px;
+  height: 66px;
+  border: 3px solid rgba(124, 58, 237, 0.15);
+  border-top-color: #8b5cf6;
+  border-right-color: #8b5cf6;
+  border-radius: 50%;
+  animation: preloaderSpin 1s linear infinite;
+}
+
+.preloader-ring-two {
+  width: 46px;
+  height: 46px;
+  border: 2px solid rgba(168, 85, 247, 0.15);
+  border-bottom-color: #c084fc;
+  animation: preloaderSpinReverse 1.5s linear infinite;
+}
+
+.preloader-dot {
+  width: 9px;
+  height: 9px;
+  background: #a78bfa;
+  border-radius: 50%;
+  box-shadow: 0 0 18px #8b5cf6;
+  animation: preloaderPulse 1.2s ease-in-out infinite;
+}
+
+.preloader-content h2 {
+  font-size: 19px;
+  font-weight: 600;
+  margin: 0 0 9px;
+  letter-spacing: -0.3px;
+}
+
+.preloader-content p {
+  color: #92929f;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0 0 25px;
+}
+
+.preloader-progress {
+  width: 180px;
+  height: 3px;
+  background: #24202e;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.preloader-progress span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, #7c3aed, #c084fc);
+  border-radius: 20px;
+  animation: preloaderProgress 1.5s ease-in-out infinite;
+}
+
+.preloader-login {
+  margin-top: 20px;
+  color: #a78bfa;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.preloader-login:hover {
+  color: #c4b5fd;
+}
+
+@keyframes preloaderSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes preloaderSpinReverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes preloaderPulse {
+  50% {
+    transform: scale(0.6);
+    opacity: 0.5;
+  }
+}
+
+@keyframes preloaderProgress {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+@keyframes preloaderFade {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.account-switch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.account-switch-balance {
+  display: block;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-switch-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 5px;
+}
+
+.account-switch-details strong {
+  font-size: 13px;
+}
+
+.account-switch-details small {
+  font-size: 11px;
+  color: #92929f;
+  max-width: 210px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.account-switch-menu button.selected {
+  background: rgba(139, 92, 246, 0.12);
+}
+
+@media (max-width: 600px) {
+  .account-switch-balance {
+    max-width: 105px;
+    font-size: 11px;
+  }
+
+  .account-switch {
+    gap: 5px;
+  }
+}
+.portfolio-wallet-balances {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: 100%;
+}
+
+.portfolio-main-balance {
+  display: block;
+  font-size: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.portfolio-secondary-balances {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  color: var(--text-muted, #92929f);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.portfolio-secondary-balances span {
+  overflow-wrap: anywhere;
+}
+.portfolio-wallet-balances {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: 100%;
+}
+
+.portfolio-main-balance {
+  display: block;
+  font-size: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.portfolio-secondary-balances {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  color: var(--text-muted, #92929f);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.portfolio-secondary-balances span {
+  overflow-wrap: anywhere;
+}
+/* Assets summary wallet balance */
+.ref-summary-card .ref-wallet-balances {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 12px 0 18px;
+  width: 100%;
+}
+
+.ref-summary-card .ref-main-wallet-balance {
+  display: block;
+  font-size: 30px;
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -1px;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.ref-summary-card .ref-secondary-wallet-balances {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  color: #92929f;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.ref-summary-card .ref-secondary-wallet-balances span {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .ref-summary-card .ref-main-wallet-balance {
+    font-size: 24px;
+  }
+
+  .ref-summary-card .ref-secondary-wallet-balances {
+    font-size: 12px;
+  }
+}
