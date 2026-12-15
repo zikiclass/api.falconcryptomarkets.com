@@ -161,11 +161,11 @@ function Transactions({ kind }: { kind: "deposit" | "withdraw" }) {
   const [filter, setFilter] = useState("All");
   const [depositOpen, setDepositOpen] = useState(false);
   const [withdrawalOpen, setWithdrawalOpen] = useState(false);
-
+  const [demoFundingOpen, setDemoFundingOpen] = useState(false);
   const [deposits, setDeposits] = useState<any[]>([]);
   const [withdrawals, setWithdrawals] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-
+  const [demoFundings, setDemoFundings] = useState<any[]>([]);
   const [selectedDeposit, setSelectedDeposit] = useState<any | null>(null);
   const [selectedWithdrawal, setSelectedWithdrawal] = useState<any | null>(
     null,
@@ -176,11 +176,21 @@ function Transactions({ kind }: { kind: "deposit" | "withdraw" }) {
   const title = kind === "deposit" ? "Deposits" : "Withdrawals";
 
   const loadTransactions = useCallback(async () => {
-    if (mode === "demo") return;
-
     setLoading(true);
 
     try {
+      if (mode === "demo") {
+        if (kind === "deposit") {
+          const response = await getApi<{ fundings: any[] }>(
+            "my_demo_fundings",
+          );
+
+          setDemoFundings(response.fundings || []);
+        }
+
+        return;
+      }
+
       if (kind === "deposit") {
         const response = await getApi<{ deposits: any[] }>("my_deposits");
         setDeposits(response.deposits || []);
@@ -194,32 +204,48 @@ function Transactions({ kind }: { kind: "deposit" | "withdraw" }) {
       setLoading(false);
     }
   }, [kind, mode]);
-
   useEffect(() => {
     void loadTransactions();
   }, [loadTransactions]);
 
-  const sourceItems = kind === "deposit" ? deposits : withdrawals;
+  const sourceItems =
+    mode === "demo"
+      ? kind === "deposit"
+        ? demoFundings
+        : []
+      : kind === "deposit"
+        ? deposits
+        : withdrawals;
 
   const sourceRows =
-    kind === "deposit"
-      ? deposits.map((d) => [
-          d.reference,
-          d.payment_type === "bank" ? "Bank transfer" : "Crypto",
-          d.currency,
-          `${d.currency} ${Number(d.amount).toLocaleString()}`,
-          d.created_at,
-          d.status,
-        ])
-      : withdrawals.map((w) => [
-          w.reference,
-          w.withdrawal_type === "bank" ? "Bank transfer" : "Crypto",
-          w.currency,
-          `${w.currency} ${Number(w.amount).toLocaleString()}`,
-          w.created_at,
-          w.status === "pending" ? "Processing" : w.status,
-        ]);
-
+    mode === "demo"
+      ? kind === "deposit"
+        ? demoFundings.map((d) => [
+            d.reference,
+            "Demo funding",
+            d.currency,
+            `${d.currency} ${Number(d.amount).toLocaleString()}`,
+            d.created_at,
+            d.status || "Completed",
+          ])
+        : []
+      : kind === "deposit"
+        ? deposits.map((d) => [
+            d.reference,
+            d.payment_type === "bank" ? "Bank transfer" : "Crypto",
+            d.currency,
+            `${d.currency} ${Number(d.amount).toLocaleString()}`,
+            d.created_at,
+            d.status,
+          ])
+        : withdrawals.map((w) => [
+            w.reference,
+            w.withdrawal_type === "bank" ? "Bank transfer" : "Crypto",
+            w.currency,
+            `${w.currency} ${Number(w.amount).toLocaleString()}`,
+            w.created_at,
+            w.status === "pending" ? "Processing" : w.status,
+          ]);
   const options = [
     "All",
     "Pending",
@@ -260,12 +286,23 @@ function Transactions({ kind }: { kind: "deposit" | "withdraw" }) {
               type="button"
               className="deposit-now-btn"
               onClick={() => {
-                if (kind === "deposit") setDepositOpen(true);
-                else setWithdrawalOpen(true);
+                if (kind === "deposit") {
+                  if (mode === "demo") {
+                    setDemoFundingOpen(true);
+                  } else {
+                    setDepositOpen(true);
+                  }
+                } else {
+                  setWithdrawalOpen(true);
+                }
               }}
             >
               ▱ &nbsp;
-              {kind === "deposit" ? "Deposit now" : "Withdraw money"}
+              {kind === "deposit" && mode === "demo"
+                ? "Fund demo account"
+                : kind === "deposit"
+                  ? "Deposit now"
+                  : "Withdraw money"}
             </button>
           </div>
 
@@ -278,41 +315,57 @@ function Transactions({ kind }: { kind: "deposit" | "withdraw" }) {
             placeholder={"Search for " + title.toLowerCase()}
           />
         </div>
-
-        <div className="deposit-history-refresh">
-          <button
-            type="button"
-            onClick={() => void loadTransactions()}
-            disabled={loading}
-          >
-            {loading ? "Refreshing..." : "↻ Refresh " + title.toLowerCase()}
-          </button>
-        </div>
+        {mode !== "demo" && (
+          <div className="deposit-history-refresh">
+            <button
+              type="button"
+              onClick={() => void loadTransactions()}
+              disabled={loading}
+            >
+              {loading ? "Refreshing..." : "↻ Refresh " + title.toLowerCase()}
+            </button>
+          </div>
+        )}
 
         <DataTable
           heads={heads}
           rows={rows.map((row) =>
-            row.map((v, j) =>
-              j === row.length - 1 ? (
-                <span
-                  className={`ref-status ${
-                    ["pending", "processing"].includes(String(v).toLowerCase())
-                      ? "deposit-status-pending"
-                      : ""
-                  }`}
-                  key={j}
-                >
+            row.map((v, j) => {
+              if (j !== row.length - 1) return String(v);
+
+              const status = String(v).toLowerCase().trim();
+
+              const statusClass = ["pending", "processing"].includes(status)
+                ? "deposit-status-pending"
+                : [
+                      "declined",
+                      "rejected",
+                      "failed",
+                      "cancelled",
+                      "canceled",
+                    ].includes(status)
+                  ? "deposit-status-declined"
+                  : ["approved", "completed", "successful", "success"].includes(
+                        status,
+                      )
+                    ? "deposit-status-approved"
+                    : "";
+
+              return (
+                <span className={`ref-status ${statusClass}`} key={j}>
                   {String(v)}
                 </span>
-              ) : (
-                String(v)
-              ),
-            ),
+              );
+            }),
           )}
           empty={
-            loading
-              ? "Loading " + title.toLowerCase() + "..."
-              : "No " + title.toLowerCase() + " found"
+            mode === "demo"
+              ? kind === "deposit"
+                ? "No demo funding history available."
+                : "Withdrawals are unavailable in demo mode."
+              : loading
+                ? "Loading " + title.toLowerCase() + "..."
+                : "No " + title.toLowerCase() + " found"
           }
           onRowClick={(index: number) => {
             const clickedRow = rows[index];
@@ -347,7 +400,15 @@ function Transactions({ kind }: { kind: "deposit" | "withdraw" }) {
           }}
         />
       )}
-
+      {kind === "deposit" && mode === "demo" && demoFundingOpen && (
+        <DemoFundingModal
+          onClose={() => setDemoFundingOpen(false)}
+          onFunded={() => {
+            void loadTransactions();
+            window.dispatchEvent(new Event("wallet:refresh"));
+          }}
+        />
+      )}
       {kind === "deposit" && selectedDeposit && (
         <DepositDetailsModal
           deposit={selectedDeposit}
@@ -365,6 +426,150 @@ function Transactions({ kind }: { kind: "deposit" | "withdraw" }) {
   );
 }
 
+function DemoFundingModal({
+  onClose,
+  onFunded,
+}: {
+  onClose: () => void;
+  onFunded: () => void;
+}) {
+  const [amount, setAmount] = useState("");
+  const [currency, setCurrency] = useState("USD");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    const value = Number(amount);
+
+    if (!Number.isFinite(value) || value <= 0) {
+      setError("Enter a valid amount.");
+      return;
+    }
+
+    if (value > 100000000000) {
+      setError("The amount is too large.");
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      await postApi("demo_fund", {
+        amount: amount,
+        currency,
+      });
+
+      window.dispatchEvent(new Event("wallet:refresh"));
+
+      onFunded();
+      onClose();
+    } catch (err: any) {
+      setError(err?.message || "Unable to fund demo account.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div
+      className="ref-modal-overlay"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !submitting) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        className="ref-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="demo-funding-title"
+      >
+        <div className="ref-modal-header">
+          <div>
+            <h2 id="demo-funding-title">Fund Demo Account</h2>
+            <p> Add simulated funds to your demo trading balance.</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="ref-modal-body">
+            <div className="form-group">
+              <label htmlFor="demo-currency">Currency</label>
+
+              <select
+                id="demo-currency"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                disabled={submitting}
+              >
+                <option value="USD">USD - US Dollar</option>
+                <option value="EUR">EUR - Euro</option>
+                <option value="GBP">GBP - British Pound</option>
+                <option value="CAD">CAD - Canadian Dollar</option>
+                <option value="AUD">AUD - Australian Dollar</option>
+                <option value="CHF">CHF - Swiss Franc</option>
+                <option value="JPY">JPY - Japanese Yen</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="demo-amount">Funding Amount</label>
+
+              <input
+                id="demo-amount"
+                type="number"
+                min="0.00000001"
+                step="0.00000001"
+                placeholder="Enter amount"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                disabled={submitting}
+                required
+              />
+            </div>
+
+            {error && (
+              <div className="form-error" role="alert">
+                {error}
+              </div>
+            )}
+
+            <div className="demo-funding-notice">
+              <strong>Demo account only</strong>
+              <p>
+                These are simulated trading funds. No real payment will be
+                processed, and your real wallet balance will not change.
+              </p>
+            </div>
+          </div>
+
+          <div className="ref-modal-footer">
+            <button type="button" onClick={onClose} disabled={submitting}>
+              Cancel
+            </button>
+
+            <button type="submit" disabled={submitting}>
+              {submitting ? "Funding..." : "Add Demo Funds"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
 function DepositDetailsModal({
   deposit,
   onClose,

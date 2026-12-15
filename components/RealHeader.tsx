@@ -63,6 +63,8 @@ export default function RealHeader({
     [busy, setBusy] = useState(false),
     [copied, setCopied] = useState(false);
   const [realWallets, setRealWallets] = useState<WalletBalance[]>([]);
+  const [demoWallets, setDemoWallets] = useState<WalletBalance[]>([]);
+  const [demoWalletLoading, setDemoWalletLoading] = useState(false);
   const [walletLoading, setWalletLoading] = useState(true);
 
   const loadWallets = useCallback(async () => {
@@ -75,22 +77,55 @@ export default function RealHeader({
       setWalletLoading(false);
     }
   }, []);
+
+  const loadDemoWallets = useCallback(async () => {
+    setDemoWalletLoading(true);
+
+    try {
+      const result = await getApi<{ wallets: WalletBalance[] }>(
+        "my_demo_wallets",
+      );
+
+      setDemoWallets(result.wallets || []);
+    } catch (error) {
+      console.error("Unable to load demo wallets:", error);
+    } finally {
+      setDemoWalletLoading(false);
+    }
+  }, []);
+
+  const demoWalletLabel = demoWallets.length
+    ? demoWallets
+        .map((wallet) => {
+          const amount = Number(wallet.balance || 0).toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          });
+
+          return `${wallet.currency} ${amount}`;
+        })
+        .join(" • ")
+    : demoWalletLoading
+      ? "Loading..."
+      : "USD 0.00";
   useEffect(() => {
-    void loadWallets();
+    loadWallets();
+    loadDemoWallets();
 
-    const id = setInterval(() => {
-      void loadWallets();
-    }, 30000);
+    const refreshWallets = () => {
+      loadWallets();
+      loadDemoWallets();
+    };
 
-    const refresh = () => void loadWallets();
+    window.addEventListener("wallet:refresh", refreshWallets);
 
-    window.addEventListener("wallet:refresh", refresh);
+    const interval = window.setInterval(refreshWallets, 30000);
 
     return () => {
-      clearInterval(id);
-      window.removeEventListener("wallet:refresh", refresh);
+      window.removeEventListener("wallet:refresh", refreshWallets);
+      window.clearInterval(interval);
     };
-  }, [loadWallets]);
+  }, [loadWallets, loadDemoWallets]);
   const avatar = useRef<HTMLButtonElement>(null);
   const title = section
     .split("-")
@@ -249,7 +284,9 @@ export default function RealHeader({
                     <strong>
                       {m === "real" ? "Real account" : "Demo account"}
                     </strong>
-                    <small>{m === "real" ? realWalletLabel : "$0.00"}</small>
+                    <small>
+                      {m === "real" ? realWalletLabel : demoWalletLabel}
+                    </small>
                   </span>
                   {mode === m && <Check size={16} />}
                 </button>

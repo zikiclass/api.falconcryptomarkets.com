@@ -245,14 +245,126 @@ type AdminUserRecord = {
   phone_e164: string | null;
   currencies: string | null;
   mfa_enabled: number | string;
+  real_balance_display?: string | null;
+  demo_balance_display?: string | null;
 };
+type AdminWalletBalance = {
+  currency: string;
+  balance: string | number;
+};
+const countryCurrencyMap: Record<string, string> = {
+  NG: "NGN",
+  US: "USD",
+  GB: "GBP",
+  UK: "GBP",
+  EU: "EUR",
+  DE: "EUR",
+  FR: "EUR",
+  IT: "EUR",
+  ES: "EUR",
+  NL: "EUR",
+  IE: "EUR",
+  PT: "EUR",
+  BE: "EUR",
+  AT: "EUR",
+  FI: "EUR",
+  GR: "EUR",
+  CA: "CAD",
+  AU: "AUD",
+  NZ: "NZD",
+  CH: "CHF",
+  JP: "JPY",
+  CN: "CNY",
+  IN: "INR",
+  ZA: "ZAR",
+  GH: "GHS",
+  KE: "KES",
+  UG: "UGX",
+  TZ: "TZS",
+  RW: "RWF",
+  AE: "AED",
+  SA: "SAR",
+  QA: "QAR",
+  KW: "KWD",
+  SG: "SGD",
+  MY: "MYR",
+  HK: "HKD",
+  BR: "BRL",
+  MX: "MXN",
+  TR: "TRY",
+  SE: "SEK",
+  NO: "NOK",
+  DK: "DKK",
+  PL: "PLN",
+  CZ: "CZK",
+};
+const walletCurrencyOptions = [
+  "USD",
+  "NGN",
+  "GBP",
+  "EUR",
+  "CAD",
+  "AUD",
+  "CHF",
+  "JPY",
+  "NZD",
+  "ZAR",
+  "GHS",
+  "KES",
+  "UGX",
+  "TZS",
+  "RWF",
+  "AED",
+  "SAR",
+  "QAR",
+  "KWD",
+  "SGD",
+  "MYR",
+  "HKD",
+  "INR",
+  "CNY",
+  "BRL",
+  "MXN",
+  "TRY",
+  "SEK",
+  "NOK",
+  "DKK",
+  "PLN",
+  "CZK",
+];
+function getCurrencyFromCountry(countryCode: string | null | undefined) {
+  if (!countryCode) return null;
 
+  return countryCurrencyMap[countryCode.trim().toUpperCase()] || null;
+}
+
+function formatWalletBalances(wallets?: AdminWalletBalance[]) {
+  if (!wallets || wallets.length === 0) {
+    return "No balance";
+  }
+
+  return wallets
+    .map((wallet) => {
+      const amount = Number(wallet.balance || 0);
+
+      return `${wallet.currency} ${amount.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
+    })
+    .join(" · ");
+}
 function AdminUsersPanel() {
   const [users, setUsers] = useState<AdminUserRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
-
+  const [processingId, setProcessingId] = useState<number | null>(null);
+  const [demoAmount, setDemoAmount] = useState("");
+  const [demoCurrency, setDemoCurrency] = useState("USD");
+  const [demoNote, setDemoNote] = useState("");
+  const [fundingDemo, setFundingDemo] = useState(false);
+  const [demoFundingResult, setDemoFundingResult] = useState("");
   const [selectedUser, setSelectedUser] = useState<AdminUserRecord | null>(
     null,
   );
@@ -264,8 +376,24 @@ function AdminUsersPanel() {
     "deposits",
   );
   const [adminNote, setAdminNote] = useState("");
-  const [processingId, setProcessingId] = useState<number | null>(null);
 
+  const [realAction, setRealAction] = useState<"credit" | "debit">("credit");
+  const [realAmount, setRealAmount] = useState("");
+  const [realCurrency, setRealCurrency] = useState("USD");
+  const [realNote, setRealNote] = useState("");
+  const [fundingReal, setFundingReal] = useState(false);
+  const [realFundingResult, setRealFundingResult] = useState("");
+
+  const [demoAction, setDemoAction] = useState<"credit" | "debit">("credit");
+  const availableWalletCurrencies = Array.from(
+    new Set([
+      ...walletCurrencyOptions,
+      ...(selectedUser?.currencies || "")
+        .split(",")
+        .map((currency) => currency.trim().toUpperCase())
+        .filter((currency) => /^[A-Z]{3}$/.test(currency)),
+    ]),
+  );
   const loadUsers = async () => {
     setLoading(true);
     try {
@@ -314,6 +442,201 @@ function AdminUsersPanel() {
       setLoadingHistory(false);
     }
   };
+  const refreshSelectedUserBalances = async () => {
+    try {
+      const refreshed = await getApi<{ users: AdminUserRecord[] }>(
+        "admin_users",
+      );
+
+      const updatedUsers = refreshed.users || [];
+      setUsers(updatedUsers);
+
+      const updatedUser = updatedUsers.find(
+        (user) => Number(user.id) === Number(selectedUser?.id),
+      );
+
+      if (updatedUser) {
+        setSelectedUser(updatedUser);
+      }
+    } catch (error) {
+      console.error("Could not refresh wallet balances:", error);
+    }
+
+    window.dispatchEvent(new Event("wallet:refresh"));
+  };
+
+  async function fundUserRealAccount() {
+    if (!realAmount.trim()) {
+      notify("error", "Please enter an amount before proceeding.");
+      return;
+    }
+
+    const amount = realAmount.trim();
+
+    if (
+      !/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,8})?$/.test(amount) ||
+      Number(amount) <= 0
+    ) {
+      notify("error", "Enter a valid amount greater than zero.");
+      return;
+    }
+
+    if (!selectedUser) {
+      notify("error", "Please select a user.");
+      return;
+    }
+
+    if (!/^[A-Z]{3}$/.test(realCurrency)) {
+      notify("error", "Select a valid currency.");
+      return;
+    }
+
+    if (fundingReal) return;
+
+    const actionLabel = realAction === "credit" ? "credit" : "debit";
+
+    if (
+      !window.confirm(
+        `Are you sure you want to ${actionLabel} ${realCurrency} ${amount} ${
+          realAction === "credit" ? "to" : "from"
+        } ${selectedUser.name}'s REAL account?`,
+      )
+    ) {
+      return;
+    }
+
+    setFundingReal(true);
+    setRealFundingResult("");
+
+    try {
+      const result = await postApi<{
+        message: string;
+        user_id: number;
+        currency: string;
+        amount: string | number;
+        balance: string | number;
+      }>("admin_real_wallet_action", {
+        user_id: selectedUser.id,
+        decision: realAction,
+        currency: realCurrency,
+        amount,
+        note: realNote.trim(),
+      });
+
+      setRealFundingResult(
+        `${result.currency} ${Number(result.balance).toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 8,
+        })}`,
+      );
+
+      setRealAmount("");
+      setRealNote("");
+
+      notify(
+        "success",
+        result.message ||
+          `Real account ${realAction === "credit" ? "credited" : "debited"} successfully.`,
+      );
+
+      await refreshSelectedUserBalances();
+    } catch (error: any) {
+      console.error("Real wallet action failed:", error);
+
+      notify(
+        "error",
+        error?.message || `Unable to ${realAction} this user's real account.`,
+      );
+    } finally {
+      setFundingReal(false);
+    }
+  }
+
+  async function fundUserDemoAccount() {
+    if (!demoAmount.trim()) {
+      notify("error", "Please enter an amount before proceeding.");
+      return;
+    }
+
+    const amount = demoAmount.trim();
+
+    if (
+      !/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,8})?$/.test(amount) ||
+      Number(amount) <= 0
+    ) {
+      notify("error", "Enter a valid amount greater than zero.");
+      return;
+    }
+
+    if (!selectedUser) {
+      notify("error", "Please select a user.");
+      return;
+    }
+
+    if (!/^[A-Z]{3}$/.test(demoCurrency)) {
+      notify("error", "Select a valid currency.");
+      return;
+    }
+
+    if (fundingDemo) return;
+
+    const actionLabel = demoAction === "credit" ? "credit" : "debit";
+
+    if (
+      !window.confirm(
+        `Are you sure you want to ${actionLabel} ${demoCurrency} ${amount} ${
+          demoAction === "credit" ? "to" : "from"
+        } ${selectedUser.name}'s DEMO account?`,
+      )
+    ) {
+      return;
+    }
+
+    setFundingDemo(true);
+    setDemoFundingResult("");
+
+    try {
+      const result = await postApi<{
+        message: string;
+        user_id: number;
+        currency: string;
+        balance: string | number;
+      }>("admin_demo_wallet_action", {
+        user_id: selectedUser.id,
+        decision: demoAction,
+        currency: demoCurrency,
+        amount,
+        note: demoNote.trim(),
+      });
+
+      setDemoFundingResult(
+        `${result.currency} ${Number(result.balance).toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 8,
+        })}`,
+      );
+
+      setDemoAmount("");
+      setDemoNote("");
+
+      notify(
+        "success",
+        result.message ||
+          `Demo account ${demoAction === "credit" ? "credited" : "debited"} successfully.`,
+      );
+
+      await refreshSelectedUserBalances();
+    } catch (error: any) {
+      console.error("Demo wallet action failed:", error);
+
+      notify(
+        "error",
+        error?.message || `Unable to ${demoAction} this user's demo account.`,
+      );
+    } finally {
+      setFundingDemo(false);
+    }
+  }
 
   const performUserPaymentAction = async (
     record: AdminPaymentRecord,
@@ -655,7 +978,27 @@ function AdminUsersPanel() {
                 ×
               </button>
             </div>
+            <div className="admin-user-wallet-summary">
+              <div className="admin-wallet-card real-wallet-card">
+                <span className="admin-wallet-label">REAL ACCOUNT BALANCE</span>
+                <strong className="admin-wallet-amount">
+                  {selectedUser.real_balance_display || "USD 0.00"}
+                </strong>
+                <span className="admin-wallet-caption">
+                  Live wallet balance
+                </span>
+              </div>
 
+              <div className="admin-wallet-card demo-wallet-card">
+                <span className="admin-wallet-label">DEMO ACCOUNT BALANCE</span>
+                <strong className="admin-wallet-amount">
+                  {selectedUser.demo_balance_display || "USD 0.00"}
+                </strong>
+                <span className="admin-wallet-caption">
+                  Simulated wallet balance
+                </span>
+              </div>
+            </div>
             <div className="admin-user-overview">
               <div>
                 <span>User ID</span>
@@ -692,6 +1035,215 @@ function AdminUsersPanel() {
               <div>
                 <span>Last login</span>
                 <strong>{formatDate(selectedUser.last_login)}</strong>
+              </div>
+            </div>
+
+            <div className="admin-real-funding">
+              <div className="admin-real-funding-heading">
+                <div>
+                  <strong>Real Account Management</strong>
+                  <p>
+                    Credit or debit funds from the user's live trading wallets.
+                  </p>
+                </div>
+                <span>REAL</span>
+              </div>
+
+              <div className="admin-wallet-action-switch">
+                <button
+                  type="button"
+                  className={realAction === "credit" ? "active credit" : ""}
+                  onClick={() => setRealAction("credit")}
+                  disabled={fundingReal}
+                >
+                  + Credit
+                </button>
+
+                <button
+                  type="button"
+                  className={realAction === "debit" ? "active debit" : ""}
+                  onClick={() => setRealAction("debit")}
+                  disabled={fundingReal}
+                >
+                  − Debit
+                </button>
+              </div>
+
+              {realAction === "debit" && (
+                <div className="admin-wallet-debit-warning">
+                  You are about to deduct funds from this user's real account.
+                  Make sure you select the correct currency.
+                </div>
+              )}
+
+              <div className="admin-real-funding-fields">
+                <label>
+                  Currency
+                  <select
+                    value={realCurrency}
+                    onChange={(e) => setRealCurrency(e.target.value)}
+                    disabled={fundingReal}
+                  >
+                    {availableWalletCurrencies.map((currency) => (
+                      <option key={currency} value={currency}>
+                        {currency}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Amount
+                  <input
+                    type="number"
+                    min="0.00000001"
+                    step="0.00000001"
+                    placeholder="Enter amount"
+                    value={realAmount}
+                    onChange={(e) => setRealAmount(e.target.value)}
+                    disabled={fundingReal}
+                  />
+                </label>
+
+                <label>
+                  Admin Note
+                  <textarea
+                    rows={2}
+                    maxLength={255}
+                    placeholder="Reason for this adjustment..."
+                    value={realNote}
+                    onChange={(e) => setRealNote(e.target.value)}
+                    disabled={fundingReal}
+                  />
+                </label>
+              </div>
+
+              <button
+                type="button"
+                className={
+                  realAction === "debit"
+                    ? "admin-wallet-submit debit-submit"
+                    : "admin-wallet-submit credit-submit"
+                }
+                onClick={() => void fundUserRealAccount()}
+                disabled={fundingReal}
+              >
+                {fundingReal
+                  ? "Processing..."
+                  : realAction === "credit"
+                    ? `Credit ${realCurrency} to Real Account`
+                    : `Debit ${realCurrency} from Real Account`}
+              </button>
+
+              {realFundingResult && (
+                <p className="admin-real-funding-result">
+                  Latest {realCurrency} wallet balance: {realFundingResult}
+                </p>
+              )}
+            </div>
+
+            <div className="admin-demo-funding">
+              <div className="admin-demo-funding-heading">
+                <div>
+                  <h3>Demo Account Management</h3>
+                  <p>
+                    Credit or debit simulated funds in the user's demo wallets.
+                  </p>
+                </div>
+                <span>DEMO</span>
+              </div>
+
+              <div className="admin-wallet-action-switch">
+                <button
+                  type="button"
+                  className={demoAction === "credit" ? "active credit" : ""}
+                  onClick={() => setDemoAction("credit")}
+                  disabled={fundingDemo}
+                >
+                  + Credit
+                </button>
+
+                <button
+                  type="button"
+                  className={demoAction === "debit" ? "active debit" : ""}
+                  onClick={() => setDemoAction("debit")}
+                  disabled={fundingDemo}
+                >
+                  − Debit
+                </button>
+              </div>
+
+              {demoAction === "debit" && (
+                <div className="admin-wallet-debit-warning">
+                  You are about to deduct funds from this user's demo account.
+                  Only the selected currency will be affected.
+                </div>
+              )}
+
+              <div className="admin-demo-funding-form">
+                <label>
+                  Currency
+                  <select
+                    value={demoCurrency}
+                    onChange={(e) => setDemoCurrency(e.target.value)}
+                    disabled={fundingDemo}
+                  >
+                    {availableWalletCurrencies.map((currency) => (
+                      <option key={currency} value={currency}>
+                        {currency}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Amount
+                  <input
+                    type="number"
+                    min="0.00000001"
+                    step="0.00000001"
+                    placeholder="Enter amount"
+                    value={demoAmount}
+                    onChange={(e) => setDemoAmount(e.target.value)}
+                    disabled={fundingDemo}
+                  />
+                </label>
+
+                <label className="admin-demo-funding-note">
+                  Admin Note
+                  <textarea
+                    rows={2}
+                    maxLength={255}
+                    placeholder="Reason for this adjustment..."
+                    value={demoNote}
+                    onChange={(e) => setDemoNote(e.target.value)}
+                    disabled={fundingDemo}
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  className={
+                    demoAction === "debit"
+                      ? "admin-wallet-submit debit-submit"
+                      : "admin-wallet-submit credit-submit"
+                  }
+                  onClick={() => void fundUserDemoAccount()}
+                  disabled={fundingDemo}
+                >
+                  {fundingDemo
+                    ? "Processing..."
+                    : demoAction === "credit"
+                      ? `Credit ${demoCurrency} to Demo Account`
+                      : `Debit ${demoCurrency} from Demo Account`}
+                </button>
+
+                {demoFundingResult && (
+                  <div className="admin-demo-funding-success">
+                    Latest {demoCurrency} wallet balance:{" "}
+                    <strong>{demoFundingResult}</strong>
+                  </div>
+                )}
               </div>
             </div>
 
