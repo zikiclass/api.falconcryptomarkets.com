@@ -12,7 +12,8 @@ const nextConfig = {
     return [
       {
         source: "/api/:path*",
-        destination: "https://app.falconcryptomarkets.com/api/:path*",
+        destination: "https://api.falconcryptomarkets.com/api/:path*",
+        // destination: "http://localhost/backend/api/:path*",
       },
     ];
   },
