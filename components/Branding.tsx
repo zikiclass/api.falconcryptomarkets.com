@@ -3,8 +3,8 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { getApi, postApi } from "../lib/api";
 export type Brand = { site_name: string; logo: string; accent_color: string };
 const fallback: Brand = {
-  site_name: "Falcon",
-  logo: "/assets/logo.svg",
+  site_name: "Falcon Crypto Markets",
+  logo: "/assets/falcon.svg",
   accent_color: "#1688da",
 };
 const Context = createContext<{ brand: Brand; refresh: () => Promise<void> }>({
