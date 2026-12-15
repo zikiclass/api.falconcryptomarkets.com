@@ -543,9 +543,15 @@ function AdminUsersPanel() {
     } catch (error: any) {
       console.error("Real wallet action failed:", error);
 
+      setRealFundingResult(
+        error?.message ||
+          "Insufficient funds. The user does not have enough balance.",
+      );
+
       notify(
         "error",
-        error?.message || `Unable to ${realAction} this user's real account.`,
+        error?.message ||
+          "Insufficient funds. The user does not have enough balance.",
       );
     } finally {
       setFundingReal(false);
@@ -629,9 +635,15 @@ function AdminUsersPanel() {
     } catch (error: any) {
       console.error("Demo wallet action failed:", error);
 
+      setDemoFundingResult(
+        error?.message ||
+          "Insufficient funds. The user does not have enough balance.",
+      );
+
       notify(
         "error",
-        error?.message || `Unable to ${demoAction} this user's demo account.`,
+        error?.message ||
+          "Insufficient funds. The user does not have enough balance.",
       );
     } finally {
       setFundingDemo(false);
@@ -1136,8 +1148,18 @@ function AdminUsersPanel() {
               </button>
 
               {realFundingResult && (
-                <p className="admin-real-funding-result">
-                  Latest {realCurrency} wallet balance: {realFundingResult}
+                <p
+                  className={
+                    realFundingResult.toLowerCase().includes("insufficient") ||
+                    realFundingResult.toLowerCase().includes("unable")
+                      ? "admin-real-funding-error"
+                      : "admin-real-funding-result"
+                  }
+                >
+                  {realFundingResult.toLowerCase().includes("insufficient") ||
+                  realFundingResult.toLowerCase().includes("unable")
+                    ? realFundingResult
+                    : `Latest ${realCurrency} wallet balance: ${realFundingResult}`}
                 </p>
               )}
             </div>
@@ -1239,10 +1261,21 @@ function AdminUsersPanel() {
                 </button>
 
                 {demoFundingResult && (
-                  <div className="admin-demo-funding-success">
-                    Latest {demoCurrency} wallet balance:{" "}
-                    <strong>{demoFundingResult}</strong>
-                  </div>
+                  <p
+                    className={
+                      demoFundingResult
+                        .toLowerCase()
+                        .includes("insufficient") ||
+                      demoFundingResult.toLowerCase().includes("unable")
+                        ? "admin-real-funding-error"
+                        : "admin-real-funding-result"
+                    }
+                  >
+                    {demoFundingResult.toLowerCase().includes("insufficient") ||
+                    demoFundingResult.toLowerCase().includes("unable")
+                      ? demoFundingResult
+                      : `Latest ${demoCurrency} wallet balance: ${demoFundingResult}`}
+                  </p>
                 )}
               </div>
             </div>

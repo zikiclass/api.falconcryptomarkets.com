@@ -8914,3 +8914,15 @@ button.drawer-primary:active {
     font-size: 12px;
   }
 }
+.admin-real-funding-error {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin-top: 12px;
+}
+
+.admin-real-funding-result {
+  color: #22c55e;
+}
