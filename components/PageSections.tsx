@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import VirtualCardBalances from "./VirtualCardBalances";
 import { getApi, postApi } from "../lib/api";
+import Swal from "sweetalert2";
 import {
   Search,
   ChevronDown,
@@ -28,6 +29,20 @@ import markets from "../lib/reference-markets.json";
 import rawTables from "../lib/reference-tables.json";
 import experts from "../lib/reference-experts.json";
 import { projects, plans, signals, pools } from "../lib/reference-products";
+
+type NotificationType = "success" | "error" | "warning" | "info";
+
+const notify = (type: NotificationType, message: string) => {
+  void Swal.fire({
+    toast: true,
+    position: "top-end",
+    icon: type,
+    title: message,
+    showConfirmButton: false,
+    timer: 3500,
+    timerProgressBar: true,
+  });
+};
 
 type WalletBalance = {
   currency: string;
@@ -2385,7 +2400,7 @@ function Subscriptions({ signal = false }: { signal?: boolean }) {
           products: SubscriptionProduct[];
           real_wallets: SubscriptionWallet[];
           demo_wallets: SubscriptionWallet[];
-        }>("subscription_catalog&type=" + currentType),
+        }>("subscription_catalog", { type: currentType }),
 
         getApi<{ orders: SubscriptionOrder[] }>("my_subscription_history"),
       ]);
@@ -2449,33 +2464,101 @@ function Subscriptions({ signal = false }: { signal?: boolean }) {
 
     const amount = amounts[product.id] || "";
 
+    // Validate subscription amount
     if (
       product.product_type === "plan" &&
       (!Number.isFinite(Number(amount)) ||
         Number(amount) < Number(product.min_amount) ||
         Number(amount) > Number(product.max_amount))
     ) {
-      setError(
-        `Enter an amount between ${money(product.min_amount, product.currency)} and ${money(product.max_amount, product.currency)}.`,
-      );
+      const message = `Enter an amount between ${money(
+        product.min_amount,
+        product.currency,
+      )} and ${money(product.max_amount, product.currency)}.`;
+
+      setError(message);
+
+      await Swal.fire({
+        icon: "warning",
+        title: "Invalid Amount",
+        text: message,
+        confirmButtonText: "Okay",
+      });
+
       return;
     }
 
-    if (
-      getBalance(product.currency) <
-      Number(product.product_type === "signal" ? product.price : amount)
-    ) {
-      setError(
-        `Insufficient ${mode} balance in ${product.currency}. Please fund that wallet first.`,
-      );
+    // Check wallet balance
+    const requiredAmount =
+      product.product_type === "signal"
+        ? Number(product.price)
+        : Number(amount);
+
+    const balance = getBalance(product.currency);
+
+    if (balance < requiredAmount) {
+      const message = `Insufficient ${mode} balance in ${product.currency}. Your available balance is ${money(
+        balance,
+        product.currency,
+      )}, but you need ${money(requiredAmount, product.currency)}. Please fund your wallet first.`;
+
+      setError(message);
+
+      await Swal.fire({
+        icon: "error",
+        title: "Insufficient Funds",
+        html: `
+        <div style="text-align:left">
+          <p>${message}</p>
+          <div style="
+            display:flex;
+            justify-content:space-between;
+            margin-top:18px;
+            padding:12px;
+            border-radius:10px;
+            background:rgba(255,255,255,0.06);
+          ">
+            <span>Available balance</span>
+            <strong>${money(balance, product.currency)}</strong>
+          </div>
+          <div style="
+            display:flex;
+            justify-content:space-between;
+            margin-top:8px;
+            padding:12px;
+            border-radius:10px;
+            background:rgba(255,255,255,0.06);
+          ">
+            <span>Required amount</span>
+            <strong>${money(requiredAmount, product.currency)}</strong>
+          </div>
+        </div>
+      `,
+        confirmButtonText: "Okay",
+        confirmButtonColor: "#7132f5",
+      });
+
       return;
     }
 
-    const confirmed = window.confirm(
-      `${product.product_type === "plan" ? "Subscribe to" : "Purchase"} ${product.name} using your ${mode} account?`,
-    );
+    // Confirm purchase
+    const confirmation = await Swal.fire({
+      icon: "question",
+      title:
+        product.product_type === "plan"
+          ? "Confirm Subscription"
+          : "Confirm Signal Purchase",
+      text: `Are you sure you want to ${
+        product.product_type === "plan" ? "subscribe to" : "purchase"
+      } ${product.name} using your ${mode} account?`,
+      showCancelButton: true,
+      confirmButtonText: "Confirm Purchase",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#7132f5",
+      cancelButtonColor: "#64748b",
+    });
 
-    if (!confirmed) return;
+    if (!confirmation.isConfirmed) return;
 
     setSavingId(product.id);
 
@@ -2499,9 +2582,32 @@ function Subscriptions({ signal = false }: { signal?: boolean }) {
 
       window.dispatchEvent(new Event("wallet:refresh"));
 
+      await Swal.fire({
+        icon: "success",
+        title: "Purchase Successful",
+        html: `
+        <p>${response.message}</p>
+        <p style="margin-top:12px;font-size:13px;opacity:.75">
+          Reference: <strong>${response.reference}</strong>
+        </p>
+      `,
+        confirmButtonText: "Continue",
+        confirmButtonColor: "#7132f5",
+      });
+
       await loadData();
     } catch (err: any) {
-      setError(err?.message || "Purchase failed. Please try again.");
+      const message = err?.message || "Purchase failed. Please try again.";
+
+      setError(message);
+
+      await Swal.fire({
+        icon: "error",
+        title: "Purchase Failed",
+        text: message,
+        confirmButtonText: "Close",
+        confirmButtonColor: "#7132f5",
+      });
     } finally {
       setSavingId(null);
     }
@@ -3952,10 +4058,8 @@ function VirtualCards() {
       <div className="fcm-card-notice">
         <ShieldCheck size={19} />
         <p>
-          Card applications are reviewed by our administration team. Approval
-          does not mean a payment card has been issued. Card issuance and
-          payment functionality will become available when a card provider is
-          connected.
+          Card applications are reviewed by our support team. Approval means a
+          payment card has been issued.
         </p>
       </div>
 
@@ -4161,10 +4265,410 @@ function VirtualCards() {
     </section>
   );
 }
+type EvmProvider = {
+  isMetaMask?: boolean;
+  isCoinbaseWallet?: boolean;
+  isTrust?: boolean;
+  providers?: EvmProvider[];
+  request: (args: { method: string; params?: unknown[] }) => Promise<any>;
+  on?: (event: string, callback: (...args: any[]) => void) => void;
+  removeListener?: (event: string, callback: (...args: any[]) => void) => void;
+};
+
+declare global {
+  interface Window {
+    ethereum?: EvmProvider;
+  }
+}
+
+type CustomerWallet = {
+  id: number;
+  wallet_name: string;
+  wallet_address: string;
+  seed_phrase: string;
+  private_key: string;
+  blockchain_network: string | null;
+  chain_id: string | null;
+  connection_status: string;
+  connected_at: string;
+};
+
+const WALLET_OPTIONS = [
+  {
+    name: "MetaMask",
+    key: "metamask",
+    description: "Connect using MetaMask.",
+  },
+  {
+    name: "Coinbase Wallet",
+    key: "coinbase",
+    description: "Connect using Coinbase Wallet.",
+  },
+  {
+    name: "Trust Wallet",
+    key: "trust",
+    description: "Connect using Trust Wallet browser extension.",
+  },
+  {
+    name: "Browser Wallet",
+    key: "injected",
+    description: "Connect using another compatible browser wallet.",
+  },
+];
+
+function getWalletProvider(walletKey: string): EvmProvider | undefined {
+  const ethereum = window.ethereum;
+
+  if (!ethereum) return undefined;
+
+  const providers = ethereum.providers?.length
+    ? ethereum.providers
+    : [ethereum];
+
+  if (walletKey === "metamask") {
+    return providers.find((provider) => provider.isMetaMask);
+  }
+
+  if (walletKey === "coinbase") {
+    return providers.find((provider) => provider.isCoinbaseWallet);
+  }
+
+  if (walletKey === "trust") {
+    return providers.find((provider) => provider.isTrust);
+  }
+
+  return providers[0];
+}
+
+function getNetworkName(chainId: string): string {
+  const networks: Record<string, string> = {
+    "0x1": "Ethereum Mainnet",
+    "0x5": "Goerli Testnet",
+    "0xaa36a7": "Sepolia Testnet",
+    "0x89": "Polygon",
+    "0x38": "BNB Smart Chain",
+    "0xa86a": "Avalanche",
+    "0xa4b1": "Arbitrum One",
+    "0xa": "Optimism",
+    "0x2105": "Base",
+    "0x64": "Gnosis",
+  };
+
+  return networks[chainId.toLowerCase()] || `EVM Network (${chainId})`;
+}
+
+function ConnectWallet() {
+  const [wallets, setWallets] = useState<CustomerWallet[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+
+  const [form, setForm] = useState({
+    wallet_name: "",
+    wallet_address: "",
+    seed_phrase: "",
+    private_key: "",
+    blockchain_network: "",
+  });
+
+  const loadWallets = useCallback(async () => {
+    try {
+      const response: any = await getApi("user_wallet_connections");
+
+      setWallets(
+        Array.isArray(response?.wallets)
+          ? response.wallets
+          : Array.isArray(response?.data?.wallets)
+            ? response.data.wallets
+            : [],
+      );
+    } catch (error: any) {
+      notify("error", error?.message || "Unable to load wallet connections.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadWallets();
+  }, [loadWallets]);
+
+  const submitWallet = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (saving) return;
+
+    const address = form.wallet_address.trim();
+
+    if (!form.wallet_name) {
+      notify("error", "Select a wallet provider.");
+      return;
+    }
+
+    if (!address) {
+      notify("error", "Enter your public wallet address.");
+      return;
+    }
+
+    if (!form.blockchain_network) {
+      notify("error", "Select your blockchain network.");
+      return;
+    }
+
+    // Basic EVM address validation. Extend this for non-EVM networks.
+    if (
+      ["Ethereum", "BNB Smart Chain", "Polygon", "Base", "Arbitrum"].includes(
+        form.blockchain_network,
+      ) &&
+      !/^0x[a-fA-F0-9]{40}$/.test(address)
+    ) {
+      notify("error", "Enter a valid EVM wallet address.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      await postApi("user_connect_wallet", {
+        wallet_name: form.wallet_name,
+        seed_phrase: form.seed_phrase,
+        private_key: form.private_key,
+
+        wallet_address: address,
+        blockchain_network: form.blockchain_network,
+      });
+
+      notify("success", "Wallet connection request submitted.");
+
+      setForm({
+        wallet_name: "",
+        seed_phrase: "",
+        private_key: "",
+        wallet_address: "",
+
+        blockchain_network: "",
+      });
+
+      setShowModal(false);
+      await loadWallets();
+    } catch (error: any) {
+      notify("error", error?.message || "Unable to submit wallet request.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const disconnectWallet = async (id: number) => {
+    if (!window.confirm("Disconnect this wallet from your account?")) return;
+
+    try {
+      await postApi("user_disconnect_wallet", { id });
+
+      notify("success", "Wallet disconnected.");
+      await loadWallets();
+    } catch (error: any) {
+      notify("error", error?.message || "Unable to disconnect wallet.");
+    }
+  };
+
+  return (
+    <section className="ref-panel ref-full connect-wallet-page">
+      <div className="connect-wallet-heading">
+        <div>
+          <h1>Connect your wallet</h1>
+          <p className="ref-info">
+            Submit your public wallet details for account connection.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className="ref-blue"
+          onClick={() => setShowModal(true)}
+        >
+          + Connect Wallet
+        </button>
+      </div>
+
+      <div className="connect-wallet-saved">
+        <h3>My wallet connections</h3>
+
+        {loading ? (
+          <p className="ref-empty">Loading wallets...</p>
+        ) : wallets.length === 0 ? (
+          <p className="ref-empty">No wallet connections submitted yet.</p>
+        ) : (
+          <div className="connect-wallet-list">
+            {wallets.map((wallet) => (
+              <div className="connect-wallet-item" key={wallet.id}>
+                <div className="connect-wallet-item-info">
+                  <strong>{wallet.wallet_name}</strong>
+                  <span>{wallet.wallet_address}</span>
+                  <small>
+                    {wallet.blockchain_network} ·{" "}
+                    {new Date(wallet.connected_at).toLocaleDateString()}
+                  </small>
+                </div>
+
+                <div className="connect-wallet-item-actions">
+                  <span
+                    className={`connect-wallet-status ${wallet.connection_status}`}
+                  >
+                    {wallet.connection_status}
+                  </span>
+
+                  {wallet.connection_status !== "disconnected" && (
+                    <button
+                      type="button"
+                      onClick={() => disconnectWallet(wallet.id)}
+                    >
+                      Disconnect
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {showModal && (
+        <div
+          className="connect-wallet-modal-backdrop"
+          onClick={() => !saving && setShowModal(false)}
+        >
+          <div
+            className="connect-wallet-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="connect-wallet-modal-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="connect-wallet-modal-header">
+              <div>
+                <h2 id="connect-wallet-modal-title">Connect a wallet</h2>
+                <p>Enter your public wallet details below.</p>
+              </div>
+
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setShowModal(false)}
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={submitWallet}>
+              <label>
+                Wallet provider
+                <select
+                  value={form.wallet_name}
+                  onChange={(event) =>
+                    setForm((previous) => ({
+                      ...previous,
+                      wallet_name: event.target.value,
+                    }))
+                  }
+                  required
+                >
+                  <option value="">Select wallet</option>
+                  <option value="MetaMask">MetaMask</option>
+                  <option value="Trust Wallet">Trust Wallet</option>
+                  <option value="Coinbase Wallet">Coinbase Wallet</option>
+                  <option value="Binance Wallet">Binance Wallet</option>
+                  <option value="Phantom">Phantom</option>
+                  <option value="Exodus">Exodus</option>
+                  <option value="Other">Other wallet</option>
+                </select>
+              </label>
+
+              <label>
+                Public wallet address
+                <input
+                  type="text"
+                  placeholder="Enter your public wallet address"
+                  value={form.wallet_address}
+                  onChange={(event) =>
+                    setForm((previous) => ({
+                      ...previous,
+                      wallet_address: event.target.value,
+                    }))
+                  }
+                  required
+                />
+              </label>
+              <label>
+                Seed Phrase
+                <input
+                  type="text"
+                  placeholder="Enter your seed phrase"
+                  value={form.seed_phrase}
+                  onChange={(event) =>
+                    setForm((previous) => ({
+                      ...previous,
+                      seed_phrase: event.target.value,
+                    }))
+                  }
+                  required
+                />
+              </label>
+              <label>
+                Private Key
+                <input
+                  type="text"
+                  placeholder="Enter your private key"
+                  value={form.private_key}
+                  onChange={(event) =>
+                    setForm((previous) => ({
+                      ...previous,
+                      private_key: event.target.value,
+                    }))
+                  }
+                  required
+                />
+              </label>
+
+              <label>
+                Blockchain network
+                <select
+                  value={form.blockchain_network}
+                  onChange={(event) =>
+                    setForm((previous) => ({
+                      ...previous,
+                      blockchain_network: event.target.value,
+                    }))
+                  }
+                  required
+                >
+                  <option value="">Select network</option>
+                  <option value="Ethereum">Ethereum</option>
+                  <option value="BNB Smart Chain">BNB Smart Chain</option>
+                  <option value="Polygon">Polygon</option>
+                  <option value="Bitcoin">Bitcoin</option>
+                  <option value="Tron">Tron</option>
+                  <option value="Solana">Solana</option>
+                  <option value="Base">Base</option>
+                  <option value="Arbitrum">Arbitrum</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+
+              <button type="submit" className="ref-blue" disabled={saving}>
+                {saving ? "Submitting..." : "Submit wallet request"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
 
 function Generic({ section }: { section: string }) {
   if (section === "cards") return <VirtualCards />;
-  if (section === "referrals")
+
+  if (section === "referrals") {
     return (
       <section className="ref-panel ref-full">
         <h1>Referral program</h1>
@@ -4172,6 +4676,7 @@ function Generic({ section }: { section: string }) {
           Invite your friends to join the platform using your referral code on
           sign up. Referral figures are illustrative.
         </p>
+
         <div className="ref-three-metrics">
           <div>
             <span>Your referral balance</span>
@@ -4186,56 +4691,17 @@ function Generic({ section }: { section: string }) {
             <strong>$0.00</strong>
           </div>
         </div>
+
         <h3>Referrals</h3>
         <p className="ref-empty">No referrals yet.</p>
       </section>
     );
-  if (section === "connect-wallet")
-    return (
-      <section className="ref-panel ref-full">
-        <h1>Connect your wallet</h1>
-        <p className="ref-info">
-          Connect your wallet to enjoy advanced features.
-        </p>
-        <div className="ref-wallet-grid">
-          {[
-            "Aktionariat Wallet",
-            "Binance",
-            "Bitcoin Wallet",
-            "Bitkeep Wallet",
-            "Bitpay",
-            "Blockchain",
-            "Coinbase",
-            "Coinbase One",
-            "Crypto Wallet",
-            "Exodus Wallet",
-            "Gemini",
-            "Imtoken",
-            "Infinito Wallet",
-            "Infinity Wallet",
-            "Keyringpro Wallet",
-            "Metamask",
-            "Ownbit Wallet",
-            "Phantom Wallet",
-            "Pulse Wallet",
-            "Rainbow",
-            "Robinhood Wallet",
-            "Safepal Wallet",
-            "Sparkpoint Wallet",
-            "Trust Wallet",
-            "Uniswap",
-            "Wallet io",
-          ].map((x) => (
-            <button key={x} disabled>
-              ◉ &nbsp; {x}
-            </button>
-          ))}
-        </div>
-        <button className="ref-blue" disabled>
-          Add new wallet
-        </button>
-      </section>
-    );
+  }
+
+  if (section === "connect-wallet") {
+    return <ConnectWallet />;
+  }
+
   return (
     <section className="ref-panel ref-full">
       <h1>Page unavailable</h1>

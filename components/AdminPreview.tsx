@@ -15,6 +15,7 @@ const tabs = [
   "Cards",
   "Subscriptions",
   "Copy Trading",
+  "Wallets",
   "Investments",
   "Stakings",
   "Minings",
@@ -210,6 +211,18 @@ const definitions: Record<string, { heads: string[]; rows: string[][] }> = {
   Minings: {
     heads: ["User", "Plan", "Amount", "Status"],
     rows: [["Alex Morgan", "Starter Miner", "$100.00", "Active"]],
+  },
+  Wallets: {
+    heads: [
+      "User",
+      "Wallet",
+      "Address",
+      "Network",
+      "Connected",
+      "Status",
+      "Action",
+    ],
+    rows: [],
   },
 };
 
@@ -3136,6 +3149,1246 @@ function AdminCardPricingPanel() {
   );
 }
 
+type AdminSubscriptionProduct = {
+  id: number;
+  product_type: "plan" | "signal";
+  name: string;
+  description: string | null;
+  currency: string;
+  min_amount: string | number;
+  max_amount: string | number;
+  price: string | number;
+  duration_days: number;
+  roi_percent: string | number;
+  strength_percent: string | number;
+  is_active: number | boolean;
+};
+
+type AdminSubscriptionOrder = {
+  id: number;
+  user_id: number;
+  product_id: number;
+  product_type: string;
+  product_name: string;
+  reference: string;
+  account_mode: string;
+  currency: string;
+  amount: string | number;
+  duration_days: number;
+  roi_percent: string | number;
+  strength_percent: string | number;
+  status: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  created_at: string;
+  user_name?: string;
+  user_email?: string;
+};
+
+const emptySubscriptionProduct: Omit<AdminSubscriptionProduct, "id"> = {
+  product_type: "plan",
+  name: "",
+  description: "",
+  currency: "USD",
+  min_amount: "100",
+  max_amount: "10000",
+  price: "0",
+  duration_days: 30,
+  roi_percent: "0",
+  strength_percent: "0",
+  is_active: true,
+};
+
+function AdminProductManager({
+  productType,
+}: {
+  productType: "plan" | "signal";
+}) {
+  const isSignal = productType === "signal";
+  const [products, setProducts] = useState<AdminSubscriptionProduct[]>([]);
+  const [orders, setOrders] = useState<AdminSubscriptionOrder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [view, setView] = useState<"products" | "orders">("products");
+  const [editingId, setEditingId] = useState<number | null>(null);
+
+  const [form, setForm] = useState<Omit<AdminSubscriptionProduct, "id">>({
+    ...emptySubscriptionProduct,
+  });
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+
+    try {
+      const result = await getApi<{
+        products: AdminSubscriptionProduct[];
+        orders: AdminSubscriptionOrder[];
+      }>("admin_subscription_data");
+
+      setProducts(
+        (result.products || []).filter(
+          (product) => product.product_type === productType,
+        ),
+      );
+
+      setOrders(
+        (result.orders || []).filter(
+          (order) => order.product_type === productType,
+        ),
+      );
+    } catch (error) {
+      console.error("Unable to load subscription management:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, [productType]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const updateField = (
+    field: keyof typeof emptySubscriptionProduct,
+    value: string | number | boolean,
+  ) => {
+    setForm((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
+  };
+
+  const resetForm = () => {
+    setEditingId(null);
+    setForm({ ...emptySubscriptionProduct });
+  };
+
+  const editProduct = (product: AdminSubscriptionProduct) => {
+    setEditingId(product.id);
+
+    setForm({
+      product_type: product.product_type,
+      name: product.name,
+      description: product.description || "",
+      currency: product.currency,
+      min_amount: String(product.min_amount ?? "0"),
+      max_amount: String(product.max_amount ?? "0"),
+      price: String(product.price ?? "0"),
+      duration_days: Number(product.duration_days || 0),
+      roi_percent: String(product.roi_percent ?? "0"),
+      strength_percent: String(product.strength_percent ?? "0"),
+      is_active: product.is_active === true || Number(product.is_active) === 1,
+    });
+
+    setView("products");
+
+    document
+      .querySelector(".admin-subscription-editor")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const saveProduct = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (saving) return;
+
+    const name = form.name.trim();
+
+    if (name.length < 2) {
+      notify("error", "Enter a product name.");
+      return;
+    }
+
+    const numericFields = [
+      form.min_amount,
+      form.max_amount,
+      form.price,
+      form.roi_percent,
+      form.strength_percent,
+      form.duration_days,
+    ];
+
+    if (
+      numericFields.some(
+        (value) =>
+          value === "" || !Number.isFinite(Number(value)) || Number(value) < 0,
+      )
+    ) {
+      notify("error", "Enter valid non-negative numeric values.");
+      return;
+    }
+
+    if (
+      form.product_type === "plan" &&
+      (Number(form.min_amount) <= 0 ||
+        Number(form.max_amount) < Number(form.min_amount))
+    ) {
+      notify("error", "Enter a valid plan minimum and maximum.");
+      return;
+    }
+
+    if (form.product_type === "signal" && Number(form.price) <= 0) {
+      notify("error", "A signal must have a price greater than zero.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      await postApi("admin_save_subscription_product", {
+        ...(editingId ? { id: editingId } : {}),
+        ...form,
+        product_type: productType,
+        name,
+        description: String(form.description || "").trim(),
+        currency: form.currency.toUpperCase(),
+        min_amount: String(form.min_amount),
+        max_amount: String(form.max_amount),
+        price: String(form.price),
+        duration_days: Number(form.duration_days),
+        roi_percent: String(form.roi_percent),
+        strength_percent: String(form.strength_percent),
+        is_active: form.is_active ? 1 : 0,
+      });
+
+      notify(
+        "success",
+        editingId
+          ? "Subscription product updated."
+          : "Subscription product created.",
+      );
+
+      resetForm();
+      await loadData();
+    } catch (error: any) {
+      console.error("Subscription save failed:", error);
+      notify("error", error?.message || "Unable to save subscription product.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleAvailability = async (product: AdminSubscriptionProduct) => {
+    const updated = {
+      ...product,
+      is_active: !(
+        product.is_active === true || Number(product.is_active) === 1
+      ),
+    };
+
+    if (
+      !window.confirm(
+        `${updated.is_active ? "Enable" : "Disable"} "${product.name}"?`,
+      )
+    ) {
+      return;
+    }
+
+    try {
+      await postApi("admin_save_subscription_product", {
+        ...updated,
+        is_active: updated.is_active ? 1 : 0,
+      });
+
+      notify(
+        "success",
+        updated.is_active
+          ? "Product is now available."
+          : "Product has been disabled.",
+      );
+
+      await loadData();
+    } catch (error: any) {
+      notify("error", error?.message || "Unable to update availability.");
+    }
+  };
+
+  const deleteProduct = async (product: AdminSubscriptionProduct) => {
+    if (deletingId !== null) return;
+
+    if (
+      !window.confirm(
+        `Delete "${product.name}"?\n\nIf customers have already purchased this product, it will be disabled instead to preserve their purchase history.`,
+      )
+    ) {
+      return;
+    }
+
+    try {
+      setDeletingId(product.id);
+
+      await postApi("admin_delete_subscription_product", {
+        id: product.id,
+      });
+
+      notify("success", "Subscription product removed or disabled.");
+
+      if (editingId === product.id) resetForm();
+
+      await loadData();
+    } catch (error: any) {
+      notify("error", error?.message || "Unable to delete product.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const filteredProducts = products.filter((product) => {
+    const matchesSearch = [
+      product.name,
+      product.description || "",
+      product.currency,
+      product.product_type,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.toLowerCase());
+
+    const active =
+      product.is_active === true || Number(product.is_active) === 1;
+
+    const matchesStatus =
+      statusFilter === "all" ||
+      (statusFilter === "active" && active) ||
+      (statusFilter === "inactive" && !active);
+
+    const matchesType =
+      typeFilter === "all" || product.product_type === typeFilter;
+
+    return matchesSearch && matchesStatus && matchesType;
+  });
+
+  const filteredOrders = orders.filter((order) => {
+    const matchesSearch = [
+      order.product_name,
+      order.user_name || "",
+      order.user_email || "",
+      order.reference,
+      order.currency,
+      order.account_mode,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.toLowerCase());
+
+    const matchesStatus =
+      statusFilter === "all" || order.status.toLowerCase() === statusFilter;
+
+    const matchesType =
+      typeFilter === "all" || order.product_type === typeFilter;
+
+    return matchesSearch && matchesStatus && matchesType;
+  });
+
+  const money = (value: string | number, currency: string) =>
+    `${currency} ${Number(value || 0).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+
+  const activeProducts = products.filter(
+    (item) => item.is_active === true || Number(item.is_active) === 1,
+  ).length;
+
+  return (
+    <div className="admin-subscriptions">
+      <div className="admin-subscription-heading">
+        <div>
+          <span className="admin-subscription-eyebrow">
+            SUBSCRIPTION CONTROL CENTER
+          </span>
+          <h2>
+            {isSignal ? "Trading Signal Management" : "Subscription Management"}
+          </h2>
+          <p>
+            {isSignal
+              ? "Create and manage trading signals, pricing and customer purchases."
+              : "Create and manage subscription plans, investment limits and customer subscriptions."}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className="admin-subscription-refresh"
+          onClick={() => void loadData()}
+          disabled={loading}
+        >
+          {loading ? "Refreshing..." : "↻ Refresh"}
+        </button>
+      </div>
+
+      <div className="admin-subscription-stats">
+        <div>
+          <span>Total products</span>
+          <strong>{products.length}</strong>
+        </div>
+        <div>
+          <span>Available products</span>
+          <strong>{activeProducts}</strong>
+        </div>
+        <div>
+          <span>Disabled products</span>
+          <strong>{products.length - activeProducts}</strong>
+        </div>
+        <div>
+          <span>Total purchases</span>
+          <strong>{orders.length}</strong>
+        </div>
+      </div>
+
+      <div className="admin-subscription-tabs">
+        <button
+          type="button"
+          className={view === "products" ? "active" : ""}
+          onClick={() => setView("products")}
+        >
+          {productType === "signal" ? "Trading Signals" : "Subscription Plans"}{" "}
+          ({products.length})
+        </button>
+        <button
+          type="button"
+          className={view === "orders" ? "active" : ""}
+          onClick={() => setView("orders")}
+        >
+          Customer Purchases ({orders.length})
+        </button>
+      </div>
+
+      {view === "products" && (
+        <section className="admin-subscription-editor">
+          <div className="admin-subscription-section-heading">
+            <div>
+              <h3>{editingId ? "Edit product" : "Create a product"}</h3>
+              <p>
+                Configure the product terms displayed on the customer
+                subscriptions page.
+              </p>
+            </div>
+
+            {editingId && (
+              <button type="button" onClick={resetForm}>
+                Cancel editing
+              </button>
+            )}
+          </div>
+
+          <form onSubmit={saveProduct}>
+            <div className="admin-subscription-form-grid">
+              <label>
+                Product type
+                <input
+                  type="text"
+                  value={
+                    productType === "signal"
+                      ? "Trading signal"
+                      : "Subscription plan"
+                  }
+                  readOnly
+                  disabled
+                />
+              </label>
+
+              <label>
+                Product name
+                <input
+                  value={form.name}
+                  onChange={(e) => updateField("name", e.target.value)}
+                  placeholder="e.g. Premium Plan"
+                  maxLength={120}
+                  required
+                  disabled={saving}
+                />
+              </label>
+
+              <label>
+                Currency
+                <select
+                  value={form.currency}
+                  onChange={(e) => updateField("currency", e.target.value)}
+                  disabled={saving}
+                >
+                  {[
+                    "USD",
+                    "NGN",
+                    "GBP",
+                    "EUR",
+                    "CAD",
+                    "AUD",
+                    "CHF",
+                    "JPY",
+                    "NZD",
+                    "ZAR",
+                    "GHS",
+                    "KES",
+                  ].map((currency) => (
+                    <option key={currency} value={currency}>
+                      {currency}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {form.product_type === "plan" ? (
+                <>
+                  <label>
+                    Minimum investment
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={form.min_amount}
+                      onChange={(e) =>
+                        updateField("min_amount", e.target.value)
+                      }
+                      required
+                      disabled={saving}
+                    />
+                  </label>
+
+                  <label>
+                    Maximum investment
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={form.max_amount}
+                      onChange={(e) =>
+                        updateField("max_amount", e.target.value)
+                      }
+                      required
+                      disabled={saving}
+                    />
+                  </label>
+
+                  <label>
+                    ROI percentage
+                    <input
+                      type="number"
+                      min="0"
+                      max="10000"
+                      step="0.01"
+                      value={form.roi_percent}
+                      onChange={(e) =>
+                        updateField("roi_percent", e.target.value)
+                      }
+                      disabled={saving}
+                    />
+                  </label>
+                </>
+              ) : (
+                <>
+                  <label>
+                    Signal purchase price
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={form.price}
+                      onChange={(e) => updateField("price", e.target.value)}
+                      required
+                      disabled={saving}
+                    />
+                  </label>
+
+                  <label>
+                    Signal strength (%)
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.01"
+                      value={form.strength_percent}
+                      onChange={(e) =>
+                        updateField("strength_percent", e.target.value)
+                      }
+                      disabled={saving}
+                    />
+                  </label>
+                </>
+              )}
+
+              <label>
+                Duration (days)
+                <input
+                  type="number"
+                  min="0"
+                  max="3650"
+                  step="1"
+                  value={form.duration_days}
+                  onChange={(e) => updateField("duration_days", e.target.value)}
+                  disabled={saving}
+                />
+              </label>
+
+              <label className="admin-subscription-description">
+                Description
+                <textarea
+                  rows={4}
+                  maxLength={2000}
+                  value={form.description || ""}
+                  onChange={(e) => updateField("description", e.target.value)}
+                  placeholder="Describe the plan or signal..."
+                  disabled={saving}
+                />
+              </label>
+            </div>
+
+            <label className="admin-subscription-active">
+              <input
+                type="checkbox"
+                checked={Boolean(form.is_active)}
+                onChange={(e) => updateField("is_active", e.target.checked)}
+                disabled={saving}
+              />
+              Make this product available to customers
+            </label>
+
+            <div className="admin-subscription-form-actions">
+              <button
+                type="button"
+                className="admin-subscription-cancel"
+                onClick={resetForm}
+                disabled={saving}
+              >
+                Clear form
+              </button>
+
+              <button
+                type="submit"
+                className="admin-subscription-save"
+                disabled={saving}
+              >
+                {saving
+                  ? "Saving..."
+                  : editingId
+                    ? "Update product"
+                    : "Create product"}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      <div className="admin-subscription-list-heading">
+        <div>
+          <h3>
+            {view === "products" ? "Available products" : "Purchase history"}
+          </h3>
+          <p>
+            {view === "products"
+              ? "Review, edit, enable, disable or remove subscription products."
+              : "Review customer plan and signal purchases."}
+          </p>
+        </div>
+      </div>
+
+      <div className="admin-subscription-toolbar">
+        <input
+          type="search"
+          placeholder={
+            view === "products"
+              ? "Search products..."
+              : "Search customer, email or reference..."
+          }
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+
+        <select
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+        >
+          <option value="all">All types</option>
+          <option value="plan">Plans</option>
+          <option value="signal">Signals</option>
+        </select>
+
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
+          <option value="all">All statuses</option>
+          {view === "products" ? (
+            <>
+              <option value="active">Available</option>
+              <option value="inactive">Disabled</option>
+            </>
+          ) : (
+            <>
+              <option value="active">Active</option>
+              <option value="expired">Expired</option>
+              <option value="cancelled">Cancelled</option>
+            </>
+          )}
+        </select>
+      </div>
+
+      {loading ? (
+        <div className="admin-subscription-empty">
+          Loading subscription data...
+        </div>
+      ) : view === "products" ? (
+        <div className="admin-subscription-product-list">
+          {filteredProducts.map((product) => {
+            const active =
+              product.is_active === true || Number(product.is_active) === 1;
+
+            return (
+              <article className="admin-subscription-product" key={product.id}>
+                <div className="admin-subscription-product-main">
+                  <div className="admin-subscription-product-icon">
+                    {product.product_type === "plan" ? "P" : "S"}
+                  </div>
+
+                  <div>
+                    <div className="admin-subscription-product-title">
+                      <strong>{product.name}</strong>
+                      <span
+                        className={`admin-subscription-status ${active ? "active" : "inactive"}`}
+                      >
+                        {active ? "Available" : "Disabled"}
+                      </span>
+                    </div>
+
+                    <small>
+                      #{product.id} · {product.product_type} ·{" "}
+                      {product.currency}
+                    </small>
+
+                    {product.description && <p>{product.description}</p>}
+                  </div>
+                </div>
+
+                <div className="admin-subscription-product-details">
+                  {product.product_type === "plan" ? (
+                    <>
+                      <div>
+                        <span>Minimum</span>
+                        <strong>
+                          {money(product.min_amount, product.currency)}
+                        </strong>
+                      </div>
+                      <div>
+                        <span>Maximum</span>
+                        <strong>
+                          {money(product.max_amount, product.currency)}
+                        </strong>
+                      </div>
+                      <div>
+                        <span>ROI</span>
+                        <strong>{product.roi_percent}%</strong>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div>
+                        <span>Purchase price</span>
+                        <strong>
+                          {money(product.price, product.currency)}
+                        </strong>
+                      </div>
+                      <div>
+                        <span>Strength</span>
+                        <strong>{product.strength_percent}%</strong>
+                      </div>
+                    </>
+                  )}
+
+                  <div>
+                    <span>Duration</span>
+                    <strong>
+                      {Number(product.duration_days) > 0
+                        ? `${product.duration_days} days`
+                        : "Unlimited"}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="admin-subscription-product-actions">
+                  <button type="button" onClick={() => editProduct(product)}>
+                    Edit
+                  </button>
+
+                  <button
+                    type="button"
+                    className="admin-subscription-toggle"
+                    onClick={() => void toggleAvailability(product)}
+                  >
+                    {active ? "Disable" : "Enable"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="admin-subscription-delete"
+                    disabled={deletingId === product.id}
+                    onClick={() => void deleteProduct(product)}
+                  >
+                    {deletingId === product.id ? "Removing..." : "Delete"}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+
+          {!filteredProducts.length && (
+            <div className="admin-subscription-empty">
+              No subscription products found.
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="admin-subscription-orders-wrap">
+          <table className="admin-subscription-orders">
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Product</th>
+                <th>Amount</th>
+                <th>Account</th>
+                <th>Duration</th>
+                <th>Status</th>
+                <th>Reference</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {filteredOrders.map((order) => (
+                <tr key={order.id}>
+                  <td>
+                    <strong>
+                      {order.user_name || `User #${order.user_id}`}
+                    </strong>
+                    <small>{order.user_email || `ID: ${order.user_id}`}</small>
+                  </td>
+                  <td>
+                    <strong>{order.product_name}</strong>
+                    <small>{order.product_type}</small>
+                  </td>
+                  <td>{money(order.amount, order.currency)}</td>
+                  <td>
+                    <span
+                      className={`admin-subscription-mode ${order.account_mode}`}
+                    >
+                      {order.account_mode}
+                    </span>
+                  </td>
+                  <td>
+                    {Number(order.duration_days) > 0
+                      ? `${order.duration_days} days`
+                      : "Unlimited"}
+                  </td>
+                  <td>
+                    <span
+                      className={`admin-subscription-status ${order.status.toLowerCase()}`}
+                    >
+                      {order.status}
+                    </span>
+                  </td>
+                  <td>{order.reference}</td>
+                  <td>{order.created_at}</td>
+                </tr>
+              ))}
+
+              {!filteredOrders.length && (
+                <tr>
+                  <td colSpan={8} className="admin-subscription-empty">
+                    No subscription purchases found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+type AdminWalletConnection = {
+  id: number;
+  user_id: number;
+  user_name: string;
+  user_email: string;
+  wallet_name: string;
+  wallet_address: string;
+  blockchain_network: string | null;
+  chain_id: string | null;
+  connection_status:
+    | "pending"
+    | "connected"
+    | "rejected"
+    | "disconnected"
+    | "flagged";
+  admin_note: string | null;
+  connected_at: string;
+  updated_at: string;
+};
+
+function AdminWalletsPanel() {
+  const [wallets, setWallets] = useState<AdminWalletConnection[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [savingId, setSavingId] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+
+  const [selectedWallet, setSelectedWallet] =
+    useState<AdminWalletConnection | null>(null);
+
+  const [adminNote, setAdminNote] = useState("");
+
+  const loadWallets = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      const response: any = await getApi("admin_wallet_connections");
+
+      setWallets(
+        Array.isArray(response?.wallets)
+          ? response.wallets
+          : Array.isArray(response?.data?.wallets)
+            ? response.data.wallets
+            : [],
+      );
+    } catch (error: any) {
+      console.error("Wallet loading failed:", error);
+      notify("error", error?.message || "Unable to load wallet connections.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadWallets();
+  }, [loadWallets]);
+
+  const updateWallet = async (
+    wallet: AdminWalletConnection,
+    status: AdminWalletConnection["connection_status"],
+  ) => {
+    if (savingId !== null) return;
+
+    try {
+      setSavingId(wallet.id);
+
+      await postApi("admin_update_wallet_connection", {
+        id: wallet.id,
+        connection_status: status,
+        admin_note:
+          selectedWallet?.id === wallet.id
+            ? adminNote.trim()
+            : wallet.admin_note || "",
+      });
+
+      notify("success", `Wallet ${status} successfully.`);
+
+      setSelectedWallet(null);
+      setAdminNote("");
+
+      await loadWallets();
+    } catch (error: any) {
+      console.error("Wallet update failed:", error);
+      notify("error", error?.message || "Unable to update wallet.");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const filteredWallets = wallets.filter((wallet) => {
+    const term = search.toLowerCase();
+
+    const matchesSearch =
+      wallet.user_name?.toLowerCase().includes(term) ||
+      wallet.user_email?.toLowerCase().includes(term) ||
+      wallet.wallet_name?.toLowerCase().includes(term) ||
+      wallet.wallet_address?.toLowerCase().includes(term);
+
+    const matchesFilter =
+      filter === "all" || wallet.connection_status === filter;
+
+    return matchesSearch && matchesFilter;
+  });
+
+  const copyAddress = async (address: string) => {
+    try {
+      await navigator.clipboard.writeText(address);
+      notify("success", "Wallet address copied.");
+    } catch {
+      notify("error", "Unable to copy wallet address.");
+    }
+  };
+
+  const counts = {
+    total: wallets.length,
+    connected: wallets.filter(
+      (wallet) => wallet.connection_status === "connected",
+    ).length,
+    pending: wallets.filter((wallet) => wallet.connection_status === "pending")
+      .length,
+    flagged: wallets.filter((wallet) => wallet.connection_status === "flagged")
+      .length,
+  };
+
+  return (
+    <div className="admin-wallets">
+      <div className="ref-header admin-wallets-header">
+        <div>
+          <h1>Connected Wallets</h1>
+          <p>Review and manage customer wallet connections.</p>
+        </div>
+
+        <button
+          type="button"
+          className="ref-blue"
+          onClick={loadWallets}
+          disabled={loading}
+        >
+          {loading ? "Refreshing..." : "Refresh"}
+        </button>
+      </div>
+
+      <div className="admin-wallet-stats">
+        <div>
+          <span>Total connections</span>
+          <strong>{counts.total}</strong>
+        </div>
+        <div>
+          <span>Connected</span>
+          <strong>{counts.connected}</strong>
+        </div>
+        <div>
+          <span>Pending review</span>
+          <strong>{counts.pending}</strong>
+        </div>
+        <div>
+          <span>Flagged</span>
+          <strong>{counts.flagged}</strong>
+        </div>
+      </div>
+
+      <div className="admin-wallet-toolbar">
+        <div className="admin-wallet-search">
+          <Search size={17} />
+          <input
+            type="search"
+            placeholder="Search customer, wallet or address..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+
+        <select
+          value={filter}
+          onChange={(event) => setFilter(event.target.value)}
+        >
+          <option value="all">All connections</option>
+          <option value="pending">Pending</option>
+          <option value="connected">Connected</option>
+          <option value="rejected">Rejected</option>
+          <option value="flagged">Flagged</option>
+          <option value="disconnected">Disconnected</option>
+        </select>
+      </div>
+
+      <div className="admin-wallet-table-wrap">
+        <table className="admin-wallet-table">
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Wallet</th>
+              <th>Public address</th>
+              <th>Network</th>
+              <th>Connected date</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {loading ? (
+              <tr>
+                <td colSpan={7}>Loading wallet connections...</td>
+              </tr>
+            ) : filteredWallets.length === 0 ? (
+              <tr>
+                <td colSpan={7}>No wallet connections found.</td>
+              </tr>
+            ) : (
+              filteredWallets.map((wallet) => (
+                <tr key={wallet.id}>
+                  <td>
+                    <strong>{wallet.user_name}</strong>
+                    <small>{wallet.user_email}</small>
+                  </td>
+
+                  <td>{wallet.wallet_name}</td>
+
+                  <td>
+                    <div className="admin-wallet-address">
+                      <span>
+                        {wallet.wallet_address.slice(0, 9)}...
+                        {wallet.wallet_address.slice(-7)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => copyAddress(wallet.wallet_address)}
+                        title="Copy address"
+                      >
+                        Copy
+                      </button>
+                    </div>
+                  </td>
+
+                  <td>{wallet.blockchain_network || "Not specified"}</td>
+
+                  <td>
+                    {wallet.connected_at
+                      ? new Date(wallet.connected_at).toLocaleString()
+                      : "—"}
+                  </td>
+
+                  <td>
+                    <span
+                      className={`admin-wallet-status ${wallet.connection_status}`}
+                    >
+                      {wallet.connection_status}
+                    </span>
+                  </td>
+
+                  <td>
+                    <button
+                      type="button"
+                      className="admin-wallet-view"
+                      onClick={() => {
+                        setSelectedWallet(wallet);
+                        setAdminNote(wallet.admin_note || "");
+                      }}
+                    >
+                      Manage
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {selectedWallet && (
+        <div className="admin-wallet-modal-backdrop">
+          <div
+            className="admin-wallet-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wallet-modal-title"
+          >
+            <div className="admin-wallet-modal-header">
+              <div>
+                <h2 id="wallet-modal-title">Manage wallet</h2>
+                <p>Customer wallet connection details.</p>
+              </div>
+
+              <button type="button" onClick={() => setSelectedWallet(null)}>
+                ×
+              </button>
+            </div>
+
+            <div className="admin-wallet-details">
+              <div>
+                <span>Customer</span>
+                <strong>{selectedWallet.user_name}</strong>
+                <small>{selectedWallet.user_email}</small>
+              </div>
+
+              <div>
+                <span>Wallet provider</span>
+                <strong>{selectedWallet.wallet_name}</strong>
+              </div>
+
+              <div>
+                <span>Public address</span>
+                <strong className="admin-wallet-full-address">
+                  {selectedWallet.wallet_address}
+                </strong>
+              </div>
+
+              <div>
+                <span>Blockchain network</span>
+                <strong>
+                  {selectedWallet.blockchain_network || "Not specified"}
+                </strong>
+              </div>
+
+              <div>
+                <span>Chain ID</span>
+                <strong>{selectedWallet.chain_id || "—"}</strong>
+              </div>
+
+              <div>
+                <span>Current status</span>
+                <strong>{selectedWallet.connection_status}</strong>
+              </div>
+            </div>
+
+            <label className="admin-wallet-note">
+              Internal admin note
+              <textarea
+                value={adminNote}
+                onChange={(event) => setAdminNote(event.target.value)}
+                placeholder="Enter an internal note about this wallet..."
+                rows={3}
+              />
+            </label>
+
+            <div className="admin-wallet-actions">
+              <button
+                type="button"
+                disabled={savingId === selectedWallet.id}
+                onClick={() => updateWallet(selectedWallet, "connected")}
+              >
+                Approve
+              </button>
+
+              <button
+                type="button"
+                disabled={savingId === selectedWallet.id}
+                onClick={() => updateWallet(selectedWallet, "rejected")}
+              >
+                Reject
+              </button>
+
+              <button
+                type="button"
+                disabled={savingId === selectedWallet.id}
+                onClick={() => updateWallet(selectedWallet, "flagged")}
+              >
+                Flag
+              </button>
+
+              <button
+                type="button"
+                disabled={savingId === selectedWallet.id}
+                onClick={() => updateWallet(selectedWallet, "disconnected")}
+              >
+                Disconnect
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="admin-wallet-cancel"
+              onClick={() => setSelectedWallet(null)}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 export default function AdminPreview() {
   const [tab, setTab] = useState("Users"),
     [filter, setFilter] = useState("All"),
@@ -3184,6 +4437,14 @@ export default function AdminPreview() {
         <section className="ref-panel ref-full admin-ref-panel">
           <AdminCardRequests />
         </section>
+      ) : tab === "Signals" ? (
+        <section className="ref-panel ref-full admin-ref-panel">
+          <AdminProductManager productType="signal" />
+        </section>
+      ) : tab === "Subscriptions" ? (
+        <section className="ref-panel ref-full admin-ref-panel">
+          <AdminProductManager productType="plan" />
+        </section>
       ) : tab === "Cards" ? (
         <section className="ref-panel ref-full admin-ref-panel">
           <div className="ref-header">
@@ -3198,6 +4459,10 @@ export default function AdminPreview() {
           <div className="admin-card-section-divider" />
 
           <AdminCardsPanel />
+        </section>
+      ) : tab === "Wallets" ? (
+        <section className="ref-panel ref-full admin-ref-panel">
+          <AdminWalletsPanel />
         </section>
       ) : (
         <section className="ref-panel ref-full admin-ref-panel">
