@@ -1,0 +1,185 @@
+export type User = {
+  id: number;
+  name: string;
+  email: string;
+  role: "admin" | "user";
+  status: string;
+  created_at: string;
+  last_login?: string | null;
+  country_code?: string | null;
+  phone_e164?: string | null;
+  mfa_enabled?: number | boolean;
+};
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+const root = "/api/index.php?action=";
+type ToastKind = "success" | "error" | "info";
+export function notify(kind: ToastKind, message: string) {
+  if (typeof window !== "undefined")
+    window.dispatchEvent(
+      new CustomEvent("demo:toast", { detail: { kind, message } }),
+    );
+}
+function pending(id: number, phase: "start" | "end") {
+  if (typeof window !== "undefined")
+    window.dispatchEvent(
+      new CustomEvent("demo:request", { detail: { id, phase } }),
+    );
+}
+const success: Record<string, string> = {
+  register: "Account created.",
+  login: "Signed in successfully.",
+  logout: "Signed out successfully.",
+  profile: "Profile updated.",
+  change_password: "Password changed.",
+  admin_update_user: "User access updated.",
+  mfa_confirm: "Signed in successfully.",
+  support_create: "Support ticket created.",
+  support_reply: "Reply sent.",
+  support_status: "Ticket updated.",
+  notifications_read: "Notifications marked as read.",
+};
+let sequence = 0;
+export async function getApi<T>(
+  action: string,
+  params: Record<string, string> = {},
+): Promise<T> {
+  try {
+    let response: Response;
+    try {
+      response = await fetch(
+        root +
+          encodeURIComponent(action) +
+          (Object.keys(params).length
+            ? "&" + new URLSearchParams(params).toString()
+            : ""),
+        { credentials: "same-origin", cache: "no-store" },
+      );
+    } catch {
+      throw new ApiError(
+        0,
+        // "Cannot reach the PHP API. Check the deployment and try again.",
+        "No network connection. Please check your internet and try again.",
+      );
+    }
+    let body: any;
+    try {
+      body = await response.json();
+    } catch {
+      throw new ApiError(
+        response.status,
+        "No network connection. Please check your internet and try again.",
+      );
+    }
+    if (!response.ok)
+      throw new ApiError(
+        response.status,
+        typeof body.error === "string" ? body.error : "Request failed.",
+      );
+    return body as T;
+  } catch (e) {
+    if (!(action === "me" && e instanceof ApiError && e.status === 401))
+      notify("error", e instanceof Error ? e.message : "Unable to load data.");
+    throw e;
+  }
+}
+
+export async function postApi<T>(
+  action: string,
+  data: object = {},
+): Promise<T> {
+  const id = ++sequence;
+  pending(id, "start");
+
+  try {
+    const { csrf } = await getApi<{ csrf: string }>("csrf");
+
+    let response: Response;
+
+    try {
+      response = await fetch(root + encodeURIComponent(action), {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrf,
+        },
+        body: JSON.stringify(data),
+      });
+    } catch {
+      throw new ApiError(0, "Cannot reach the PHP API. Check your connection.");
+    }
+
+    let body: any;
+
+    try {
+      body = await response.json();
+    } catch {
+      throw new ApiError(
+        response.status,
+        "The PHP API did not return a valid JSON response.",
+      );
+    }
+
+    if (!response.ok) {
+      const errorMessage =
+        (typeof body.error === "string" && body.error.trim()) ||
+        (typeof body.message === "string" && body.message.trim()) ||
+        (typeof body.detail === "string" && body.detail.trim()) ||
+        "Request failed. Please try again.";
+
+      throw new ApiError(response.status, errorMessage);
+    }
+
+    // Also reject explicit application-level failures.
+    if (body.success === false || body.status === "error") {
+      const errorMessage =
+        (typeof body.error === "string" && body.error.trim()) ||
+        (typeof body.message === "string" && body.message.trim()) ||
+        "The requested action could not be completed.";
+
+      throw new ApiError(response.status, errorMessage);
+    }
+
+    const message =
+      body.mfa_setup || body.mfa_required
+        ? "Continue with two-factor verification."
+        : typeof body.message === "string" && body.message.trim()
+          ? body.message
+          : success[action] || "Changes saved.";
+
+    notify("success", message);
+
+    if (
+      ["login", "logout", "register", "mfa_confirm"].includes(action) &&
+      !body.mfa_setup &&
+      !body.mfa_required &&
+      typeof window !== "undefined"
+    ) {
+      try {
+        sessionStorage.setItem(
+          "demo-toast-next",
+          JSON.stringify({ kind: "success", message }),
+        );
+      } catch {}
+    }
+
+    return body as T;
+  } catch (e) {
+    const error =
+      e instanceof Error
+        ? e
+        : new Error("Something went wrong. Please try again.");
+
+    notify("error", error.message);
+    throw error;
+  } finally {
+    pending(id, "end");
+  }
+}

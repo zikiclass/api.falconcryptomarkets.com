@@ -1,0 +1,187 @@
+{
+  "deposit": [
+    {
+      "head": [
+        "Date",
+        "Reference",
+        "Method",
+        "Type",
+        "Amount",
+        "Total (USD)",
+        "Status"
+      ],
+      "rows": [
+        [
+          "7 months ago",
+          "0Xl019616",
+          "USDT",
+          "Signal",
+          "110000 USDT",
+          "$110.028K",
+          "Approved"
+        ],
+        [
+          "7 months ago",
+          "0Xl049176",
+          "USDT",
+          "Signal",
+          "50000 USDT",
+          "$50.009K",
+          "Approved"
+        ],
+        [
+          "8 months ago",
+          "0Xl088199",
+          "BTC",
+          "Regular",
+          "1.4 BTC",
+          "$98.691K",
+          "Approved"
+        ],
+        [
+          "8 months ago",
+          "0Xl025076",
+          "USDT",
+          "Regular",
+          "60000 USDT",
+          "$59.994K",
+          "Approved"
+        ]
+      ]
+    }
+  ],
+  "withdraw": [
+    {
+      "head": [
+        "Date",
+        "Reference",
+        "Method",
+        "Amount",
+        "Total (USD)",
+        "Status"
+      ],
+      "rows": [
+        [
+          "7 months ago",
+          "0Xl079846",
+          "Crypto",
+          "300000 USDT",
+          "$300.045K",
+          "Approved"
+        ],
+        [
+          "7 months ago",
+          "0Xl08161",
+          "Crypto",
+          "100000 USDT",
+          "$100.015K",
+          "Approved"
+        ],
+        [
+          "7 months ago",
+          "0Xl080668",
+          "Bank Transfer",
+          "500000 USD",
+          "$500.00K",
+          "Approved"
+        ],
+        [
+          "8 months ago",
+          "0Xl08240",
+          "Crypto",
+          "4 ETH",
+          "$8.416K",
+          "Approved"
+        ],
+        [
+          "8 months ago",
+          "0Xl023174",
+          "Bank Transfer",
+          "102000 USD",
+          "$102.00K",
+          "Approved"
+        ],
+        [
+          "8 months ago",
+          "0Xl068043",
+          "Crypto",
+          "7.2 ETH",
+          "$15.051K",
+          "Approved"
+        ],
+        [
+          "8 months ago",
+          "0Xl087890",
+          "Bank Transfer",
+          "260000 USD",
+          "$260.00K",
+          "Approved"
+        ],
+        [
+          "8 months ago",
+          "0Xl07023",
+          "Bank Transfer",
+          "79200 USD",
+          "$79.20K",
+          "Approved"
+        ],
+        [
+          "8 months ago",
+          "0Xl036658",
+          "Crypto",
+          "1 BTC",
+          "$70.493K",
+          "Approved"
+        ]
+      ]
+    }
+  ],
+  "investing": [
+    {
+      "head": [
+        "Stock",
+        "Current Price",
+        "24h change",
+        "In your portfolio",
+        ""
+      ],
+      "rows": [
+        [
+          "Google",
+          "$269.55 / GOOGL",
+          "-3.26\n\n-1.20%",
+          "524.5302 GOOGL\n\n$141.387K",
+          ""
+        ],
+        [
+          "Coca Cola",
+          "$94.16 / KO",
+          "-1.00\n\n-1.05%",
+          "242.0757 KO\n\n$22.794K",
+          ""
+        ],
+        [
+          "Tesla",
+          "$349.1 / TSLA",
+          "1.33\n\n0.38%",
+          "171.1491 TSLA\n\n$59.748K",
+          ""
+        ],
+        [
+          "Apple",
+          "$339.27 / AAPL",
+          "-2.84\n\n-0.83%",
+          "129.3338 AAPL\n\n$43.879K",
+          ""
+        ],
+        [
+          "Amazon",
+          "$252.75 / AMZN",
+          "2.40\n\n0.96%",
+          "86.8504 AMZN\n\n$21.951K",
+          ""
+        ]
+      ]
+    }
+  ]
+}
