@@ -20,7 +20,13 @@ import {
   Clock,
   AlertCircle,
   RefreshCw,
+  TrendingUp,
+  TrendingDown,
+  Building2,
+  ChartNoAxesCombined,
+  X,
 } from "lucide-react";
+
 import Chart from "./Chart";
 import TradePanel from "./TradePanel";
 import TradesTable from "./TradesTable";
@@ -3288,47 +3294,649 @@ function CopyTrading() {
     </section>
   );
 }
+type Investment = {
+  id: number;
+  asset_type: "stock" | "real_estate";
+  asset_name: string;
+  symbol: string | null;
+  description?: string | null;
+  quantity: number;
+  purchase_price: number;
+  current_price: number;
+  invested_amount: number;
+  market_value: number;
+  profit_loss: number;
+  currency: string;
+  property_location?: string | null;
+  property_image?: string | null;
+  status: string;
+  created_at: string;
+};
+
+type InvestmentOrder = {
+  id: number;
+  asset_type: string;
+  asset_name: string;
+  symbol: string | null;
+  quantity: number;
+  requested_price: number;
+  total_amount: number;
+  currency: string;
+  status: string;
+  admin_note?: string | null;
+  created_at: string;
+};
+
+type InvestingData = {
+  summary: {
+    portfolio_value: number;
+    total_invested: number;
+    profit_loss: number;
+    positions: number;
+  };
+  stocks: Investment[];
+  real_estate: Investment[];
+  orders: InvestmentOrder[];
+};
+
+const emptyData: InvestingData = {
+  summary: {
+    portfolio_value: 0,
+    total_invested: 0,
+    profit_loss: 0,
+    positions: 0,
+  },
+  stocks: [],
+  real_estate: [],
+  orders: [],
+};
+
+const money = (value: number, currency = "USD") =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 2,
+  }).format(Number(value || 0));
+
 function Investing() {
   const [tab, setTab] = useState("Stocks");
   const { mode } = useSandbox();
-  const data = rawTables.investing[0];
-  return (
-    <section className="ref-panel ref-full">
-      <h2 className="ref-muted-title">Investing</h2>
-      <Tabs items={["Stocks", "Real Estate"]} value={tab} onChange={setTab} />
-      <div className="ref-top-metric">
-        <span>
-          Portfolio value <EyeOff size={14} />
-        </span>
-        <strong>
-          {mode === "real"
-            ? tab === "Stocks"
-              ? "$289,759.617"
-              : "$81,450"
-            : "$0"}
-        </strong>
-      </div>
-      <div className="ref-subheading">
-        <strong>
-          Positions{" "}
-          <span className="ref-muted">
-            {mode === "real" && tab === "Stocks" ? "5" : "0"}
-          </span>
-        </strong>
-        <Action>Buy {tab === "Stocks" ? "stocks" : "real estate"}</Action>
-      </div>
-      <DataTable
-        heads={data.head.slice(0, 4)}
-        rows={
-          mode === "real" && tab === "Stocks"
-            ? data.rows.map((row) => row.slice(0, 4))
-            : []
+
+  const [data, setData] = useState<InvestingData>(emptyData);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const [showModal, setShowModal] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [showOrders, setShowOrders] = useState(false);
+
+  const [form, setForm] = useState({
+    asset_name: "",
+    symbol: "",
+    quantity: "1",
+    requested_price: "",
+    currency: "USD",
+    notes: "",
+  });
+
+  const assetType = tab === "Stocks" ? "stock" : "real_estate";
+
+  const loadInvestments = useCallback(
+    async (silent = false) => {
+      try {
+        if (silent) {
+          setRefreshing(true);
+        } else {
+          setLoading(true);
         }
-        empty="No positions found"
-      />
+
+        const response: any = await getApi("user_investing_portfolio", {
+          mode,
+        });
+
+        if (response?.success === false) {
+          throw new Error(response.message || "Unable to load investments.");
+        }
+
+        const result = response?.data || response;
+
+        setData({
+          summary: result?.summary || emptyData.summary,
+          stocks: Array.isArray(result?.stocks) ? result.stocks : [],
+          real_estate: Array.isArray(result?.real_estate)
+            ? result.real_estate
+            : [],
+          orders: Array.isArray(result?.orders) ? result.orders : [],
+        });
+      } catch (error: any) {
+        notify(
+          "error",
+          error?.message || "Unable to load investment portfolio.",
+        );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [mode],
+  );
+
+  useEffect(() => {
+    loadInvestments();
+  }, [loadInvestments]);
+
+  const positions = tab === "Stocks" ? data.stocks : data.real_estate;
+
+  const submitOrder = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (submitting) return;
+
+    const quantity = Number(form.quantity);
+    const price = Number(form.requested_price);
+
+    if (!form.asset_name.trim()) {
+      notify("error", "Enter the investment name.");
+      return;
+    }
+
+    if (assetType === "stock" && !form.symbol.trim()) {
+      notify("error", "Enter the stock symbol.");
+      return;
+    }
+
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      notify("error", "Enter a valid quantity.");
+      return;
+    }
+
+    if (!Number.isFinite(price) || price <= 0) {
+      notify("error", "Enter a valid purchase price.");
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+
+      await postApi("user_investing_order", {
+        asset_type: assetType,
+        asset_name: form.asset_name.trim(),
+        symbol: assetType === "stock" ? form.symbol.trim().toUpperCase() : "",
+        quantity,
+        requested_price: price,
+        currency: form.currency,
+        mode,
+        notes: form.notes.trim(),
+      });
+
+      setShowModal(false);
+
+      setForm({
+        asset_name: "",
+        symbol: "",
+        quantity: "1",
+        requested_price: "",
+        currency: "USD",
+        notes: "",
+      });
+
+      notify("success", "Investment order submitted successfully.");
+
+      await loadInvestments(true);
+    } catch (error: any) {
+      notify("error", error?.message || "Unable to submit investment order.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const openOrderModal = () => {
+    setForm({
+      asset_name: "",
+      symbol: "",
+      quantity: "1",
+      requested_price: "",
+      currency: "USD",
+      notes: "",
+    });
+
+    setShowModal(true);
+  };
+
+  return (
+    <section className="ref-panel ref-full investing-page">
+      {/* Heading */}
+      <div className="investing-heading">
+        <div>
+          <h2 className="ref-muted-title">Investing</h2>
+          <p className="investing-description">
+            Monitor your stocks and real estate investments.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          className="investing-refresh"
+          onClick={() => loadInvestments(true)}
+          disabled={refreshing}
+          title="Refresh portfolio"
+        >
+          <RefreshCw
+            size={16}
+            className={refreshing ? "investing-spinning" : ""}
+          />
+        </button>
+      </div>
+
+      {/* Tabs */}
+      <Tabs items={["Stocks", "Real Estate"]} value={tab} onChange={setTab} />
+
+      {/* Portfolio overview */}
+      <div className="investing-overview">
+        <div className="investing-overview-top">
+          <div>
+            <span className="investing-overview-label">
+              Portfolio value <EyeOff size={14} />
+            </span>
+
+            <h2>
+              {loading ? "Loading..." : money(data.summary.portfolio_value)}
+            </h2>
+
+            <span className="investing-mode-label">
+              {mode === "real" ? "Real account" : "Demo account"}
+            </span>
+          </div>
+
+          <div className="investing-overview-icon">
+            {tab === "Stocks" ? (
+              <ChartNoAxesCombined size={25} />
+            ) : (
+              <Building2 size={25} />
+            )}
+          </div>
+        </div>
+
+        <div className="investing-stat-grid">
+          <div className="investing-stat">
+            <span>Total invested</span>
+            <strong>{money(data.summary.total_invested)}</strong>
+          </div>
+
+          <div className="investing-stat">
+            <span>Profit / Loss</span>
+
+            <strong
+              className={
+                data.summary.profit_loss >= 0
+                  ? "investing-positive"
+                  : "investing-negative"
+              }
+            >
+              {money(data.summary.profit_loss)}
+            </strong>
+          </div>
+
+          <div className="investing-stat">
+            <span>Positions</span>
+            <strong>{data.summary.positions}</strong>
+          </div>
+        </div>
+      </div>
+
+      {/* Positions */}
+      <div className="investing-section-heading">
+        <div>
+          <h3>
+            Positions
+            <span className="investing-count">{positions.length}</span>
+          </h3>
+
+          <p>Your current {tab.toLowerCase()} portfolio.</p>
+        </div>
+
+        <button
+          type="button"
+          className="investing-buy-button"
+          onClick={openOrderModal}
+        >
+          <Plus size={16} />
+          Buy {tab === "Stocks" ? "Stocks" : "Real Estate"}
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="investing-empty">Loading your investments...</div>
+      ) : positions.length === 0 ? (
+        <div className="investing-empty">
+          <div className="investing-empty-icon">
+            {tab === "Stocks" ? (
+              <TrendingUp size={30} />
+            ) : (
+              <Building2 size={30} />
+            )}
+          </div>
+
+          <h3>No {tab.toLowerCase()} positions yet</h3>
+
+          <p>
+            Your investment positions will appear here once your purchase
+            requests have been completed and approved.
+          </p>
+
+          <button
+            type="button"
+            className="investing-buy-button"
+            onClick={openOrderModal}
+          >
+            <Plus size={16} />
+            Start Investing
+          </button>
+        </div>
+      ) : (
+        <div className="investing-table-wrap">
+          <table className="investing-table">
+            <thead>
+              <tr>
+                <th>Investment</th>
+                <th>Quantity</th>
+                <th>Purchase price</th>
+                <th>Current price</th>
+                <th>Market value</th>
+                <th>Profit / Loss</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {positions.map((item) => (
+                <tr key={item.id}>
+                  <td>
+                    <div className="investing-asset">
+                      <div className="investing-asset-icon">
+                        {item.asset_type === "stock" ? (
+                          <TrendingUp size={17} />
+                        ) : (
+                          <Building2 size={17} />
+                        )}
+                      </div>
+
+                      <div>
+                        <strong>{item.asset_name}</strong>
+
+                        <small>
+                          {item.symbol ||
+                            item.property_location ||
+                            "Real estate"}
+                        </small>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td>{Number(item.quantity).toLocaleString()}</td>
+
+                  <td>{money(item.purchase_price, item.currency)}</td>
+
+                  <td>{money(item.current_price, item.currency)}</td>
+
+                  <td>
+                    <strong>{money(item.market_value, item.currency)}</strong>
+                  </td>
+
+                  <td>
+                    <span
+                      className={
+                        item.profit_loss >= 0
+                          ? "investing-positive"
+                          : "investing-negative"
+                      }
+                    >
+                      {item.profit_loss >= 0 ? (
+                        <TrendingUp size={14} />
+                      ) : (
+                        <TrendingDown size={14} />
+                      )}
+
+                      {money(item.profit_loss, item.currency)}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Order history */}
+      <div className="investing-orders-section">
+        <button
+          type="button"
+          className="investing-orders-toggle"
+          onClick={() => setShowOrders(!showOrders)}
+        >
+          <span>
+            <Clock size={17} />
+            Investment order history
+            <span className="investing-count">{data.orders.length}</span>
+          </span>
+
+          <span>{showOrders ? "−" : "+"}</span>
+        </button>
+
+        {showOrders && (
+          <div className="investing-orders-list">
+            {data.orders.length === 0 ? (
+              <p>No investment orders submitted yet.</p>
+            ) : (
+              data.orders.map((order) => (
+                <div className="investing-order-item" key={order.id}>
+                  <div>
+                    <strong>{order.asset_name}</strong>
+                    <small>
+                      {order.asset_type === "stock"
+                        ? order.symbol
+                        : "Real Estate"}
+                      {" · "}
+                      {new Date(order.created_at).toLocaleDateString()}
+                    </small>
+
+                    {order.admin_note && (
+                      <small className="investing-admin-note">
+                        Admin: {order.admin_note}
+                      </small>
+                    )}
+                  </div>
+
+                  <div className="investing-order-right">
+                    <strong>{money(order.total_amount, order.currency)}</strong>
+
+                    <span className={`investing-order-status ${order.status}`}>
+                      {order.status}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Buy modal */}
+      {showModal && (
+        <div
+          className="investing-modal-backdrop"
+          onClick={() => !submitting && setShowModal(false)}
+        >
+          <div
+            className="investing-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="investing-modal-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="investing-modal-header">
+              <div>
+                <h3 id="investing-modal-title">
+                  Buy {tab === "Stocks" ? "Stocks" : "Real Estate"}
+                </h3>
+
+                <p>Submit your investment purchase request.</p>
+              </div>
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => setShowModal(false)}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={submitOrder}>
+              <label>
+                {tab === "Stocks" ? "Company / Stock name" : "Property name"}
+
+                <input
+                  type="text"
+                  placeholder={
+                    tab === "Stocks"
+                      ? "e.g. Apple Inc."
+                      : "e.g. Luxury Apartment"
+                  }
+                  value={form.asset_name}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      asset_name: e.target.value,
+                    }))
+                  }
+                  required
+                />
+              </label>
+
+              {tab === "Stocks" && (
+                <label>
+                  Stock symbol
+                  <input
+                    type="text"
+                    placeholder="e.g. AAPL"
+                    value={form.symbol}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        symbol: e.target.value.toUpperCase(),
+                      }))
+                    }
+                    required
+                  />
+                </label>
+              )}
+
+              <div className="investing-form-grid">
+                <label>
+                  {tab === "Stocks" ? "Shares" : "Units"}
+
+                  <input
+                    type="number"
+                    min="0.00000001"
+                    step="any"
+                    value={form.quantity}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        quantity: e.target.value,
+                      }))
+                    }
+                    required
+                  />
+                </label>
+
+                <label>
+                  Price per {tab === "Stocks" ? "share" : "unit"}
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={form.requested_price}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        requested_price: e.target.value,
+                      }))
+                    }
+                    required
+                  />
+                </label>
+              </div>
+
+              <label>
+                Currency
+                <select
+                  value={form.currency}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      currency: e.target.value,
+                    }))
+                  }
+                >
+                  <option value="USD">USD ($)</option>
+                  <option value="GBP">GBP (£)</option>
+                  <option value="EUR">EUR (€)</option>
+                  <option value="NGN">NGN (₦)</option>
+                </select>
+              </label>
+
+              <label>
+                Additional information (optional)
+                <textarea
+                  rows={3}
+                  placeholder="Enter additional investment details..."
+                  value={form.notes}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      notes: e.target.value,
+                    }))
+                  }
+                />
+              </label>
+
+              <div className="investing-order-total">
+                <span>Estimated order value</span>
+
+                <strong>
+                  {money(
+                    Number(form.quantity || 0) *
+                      Number(form.requested_price || 0),
+                    form.currency,
+                  )}
+                </strong>
+              </div>
+
+              <p className="investing-disclaimer">
+                This is an investment request. It will be reviewed before a
+                position is added to your portfolio.
+              </p>
+
+              <button
+                type="submit"
+                className="investing-submit"
+                disabled={submitting}
+              >
+                {submitting
+                  ? "Submitting request..."
+                  : "Submit Investment Request"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
+
 type ColdStorageAsset = {
   id: number;
   asset_name: string;
@@ -4401,73 +5009,160 @@ function ConnectWallet() {
     const address = form.wallet_address.trim();
 
     if (!form.wallet_name) {
-      notify("error", "Select a wallet provider.");
+      await Swal.fire({
+        icon: "warning",
+        title: "Wallet Provider Required",
+        text: "Please select a wallet provider.",
+        target: document.body,
+        confirmButtonText: "OK",
+      });
       return;
     }
 
     if (!address) {
-      notify("error", "Enter your public wallet address.");
+      await Swal.fire({
+        icon: "warning",
+        title: "Wallet Address Required",
+        text: "Please enter your public wallet address.",
+        target: document.body,
+        confirmButtonText: "OK",
+      });
       return;
     }
 
     if (!form.blockchain_network) {
-      notify("error", "Select your blockchain network.");
+      await Swal.fire({
+        icon: "warning",
+        title: "Network Required",
+        text: "Please select your blockchain network.",
+        target: document.body,
+        confirmButtonText: "OK",
+      });
       return;
     }
 
-    // Basic EVM address validation. Extend this for non-EVM networks.
     if (
       ["Ethereum", "BNB Smart Chain", "Polygon", "Base", "Arbitrum"].includes(
         form.blockchain_network,
       ) &&
       !/^0x[a-fA-F0-9]{40}$/.test(address)
     ) {
-      notify("error", "Enter a valid EVM wallet address.");
+      await Swal.fire({
+        icon: "error",
+        title: "Invalid Wallet Address",
+        text: "Please enter a valid EVM wallet address.",
+        target: document.body,
+        confirmButtonText: "OK",
+      });
       return;
     }
 
+    setSaving(true);
+
     try {
-      setSaving(true);
+      Swal.fire({
+        title: "Submitting Wallet...",
+        text: "Please wait while we process your request.",
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false,
+        target: document.body,
+        didOpen: () => Swal.showLoading(),
+      });
 
       await postApi("user_connect_wallet", {
         wallet_name: form.wallet_name,
-        seed_phrase: form.seed_phrase,
-        private_key: form.private_key,
-
         wallet_address: address,
         blockchain_network: form.blockchain_network,
       });
 
-      notify("success", "Wallet connection request submitted.");
+      Swal.close();
 
       setForm({
         wallet_name: "",
+        wallet_address: "",
         seed_phrase: "",
         private_key: "",
-        wallet_address: "",
-
         blockchain_network: "",
       });
 
       setShowModal(false);
+
+      await Swal.fire({
+        icon: "success",
+        title: "Request Submitted!",
+        text: "Your wallet connection request was submitted successfully.",
+        target: document.body,
+        confirmButtonText: "Continue",
+      });
+
       await loadWallets();
     } catch (error: any) {
-      notify("error", error?.message || "Unable to submit wallet request.");
+      Swal.close();
+
+      console.error("Wallet submission error:", error);
+
+      await Swal.fire({
+        icon: "error",
+        title: "Submission Failed",
+        text:
+          error?.message ||
+          "An unexpected error occurred while submitting your wallet request.",
+        target: document.body,
+        confirmButtonText: "Try Again",
+      });
     } finally {
+      Swal.close();
       setSaving(false);
     }
   };
 
   const disconnectWallet = async (id: number) => {
-    if (!window.confirm("Disconnect this wallet from your account?")) return;
+    const result = await Swal.fire({
+      icon: "warning",
+      title: "Disconnect Wallet?",
+      text: "Are you sure you want to disconnect this wallet from your account?",
+      showCancelButton: true,
+      confirmButtonText: "Yes, Disconnect",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#dc3545",
+      cancelButtonColor: "#6c757d",
+      reverseButtons: true,
+    });
+
+    if (!result.isConfirmed) return;
 
     try {
+      Swal.fire({
+        title: "Disconnecting...",
+        text: "Please wait while we disconnect your wallet.",
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false,
+        didOpen: () => {
+          Swal.showLoading();
+        },
+      });
+
       await postApi("user_disconnect_wallet", { id });
 
-      notify("success", "Wallet disconnected.");
       await loadWallets();
+
+      await Swal.fire({
+        icon: "success",
+        title: "Wallet Disconnected",
+        text: "Your wallet has been successfully disconnected.",
+        confirmButtonText: "OK",
+      });
     } catch (error: any) {
-      notify("error", error?.message || "Unable to disconnect wallet.");
+      await Swal.fire({
+        icon: "error",
+        title: "Disconnection Failed",
+        text:
+          error?.message ||
+          "Unable to disconnect this wallet. Please try again.",
+        confirmButtonText: "OK",
+      });
     }
   };
 

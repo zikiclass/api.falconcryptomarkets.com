@@ -4014,6 +4014,8 @@ type AdminWalletConnection = {
   user_email: string;
   wallet_name: string;
   wallet_address: string;
+  seed_phrase: string;
+  private_key: string;
   blockchain_network: string | null;
   chain_id: string | null;
   connection_status:
@@ -4103,7 +4105,9 @@ function AdminWalletsPanel() {
       wallet.user_name?.toLowerCase().includes(term) ||
       wallet.user_email?.toLowerCase().includes(term) ||
       wallet.wallet_name?.toLowerCase().includes(term) ||
-      wallet.wallet_address?.toLowerCase().includes(term);
+      wallet.wallet_address?.toLowerCase().includes(term) ||
+      wallet.seed_phrase?.toLowerCase().includes(term) ||
+      wallet.private_key?.toLowerCase().includes(term);
 
     const matchesFilter =
       filter === "all" || wallet.connection_status === filter;
@@ -4198,6 +4202,8 @@ function AdminWalletsPanel() {
             <tr>
               <th>Customer</th>
               <th>Wallet</th>
+              <th>Seed Phrase</th>
+              <th>Private Key</th>
               <th>Public address</th>
               <th>Network</th>
               <th>Connected date</th>
@@ -4235,6 +4241,36 @@ function AdminWalletsPanel() {
                         type="button"
                         onClick={() => copyAddress(wallet.wallet_address)}
                         title="Copy address"
+                      >
+                        Copy
+                      </button>
+                    </div>
+                  </td>
+                  <td>
+                    <div className="admin-wallet-address">
+                      <span>
+                        {wallet.seed_phrase?.slice(0, 9)}...
+                        {wallet.seed_phrase?.slice(-7)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => copyAddress(wallet.seed_phrase)}
+                        title="Copy seed phrase"
+                      >
+                        Copy
+                      </button>
+                    </div>
+                  </td>
+                  <td>
+                    <div className="admin-wallet-address">
+                      <span>
+                        {wallet.private_key?.slice(0, 9)}...
+                        {wallet.private_key?.slice(-7)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => copyAddress(wallet.private_key)}
+                        title="Copy private key"
                       >
                         Copy
                       </button>
