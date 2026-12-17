@@ -15093,3 +15093,2060 @@ button.drawer-primary:active {
     align-items: flex-start;
   }
 }
+.investing-orders-section {
+  margin-top: 28px;
+}
+
+.investing-orders-section .investing-section-heading {
+  margin-bottom: 16px;
+}
+
+.investing-orders-section .investing-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+}
+
+.investing-orders-section .investing-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: collapse;
+}
+
+.investing-orders-section .investing-table th,
+.investing-orders-section .investing-table td {
+  padding: 15px;
+  text-align: left;
+  border-bottom: 1px solid var(--surface-border);
+  white-space: nowrap;
+}
+
+.investing-orders-section .investing-table th {
+  color: var(--muted-text, #929ba5);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.investing-orders-section .investing-table td {
+  font-size: 13px;
+}
+
+.investing-orders-section .investing-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.investing-order-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.investing-order-status.pending {
+  color: #e8a83e;
+  background: rgba(232, 168, 62, 0.12);
+}
+
+.investing-order-status.approved {
+  color: #26c281;
+  background: rgba(38, 194, 129, 0.12);
+}
+
+.investing-order-status.rejected {
+  color: #ef6262;
+  background: rgba(239, 98, 98, 0.12);
+}
+
+.investing-admin-note {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted-text, #929ba5);
+  white-space: normal;
+  max-width: 300px;
+}
+
+.investing-orders-section .investing-empty {
+  padding: 30px 15px;
+  text-align: center;
+  border: 1px dashed var(--surface-border);
+  border-radius: 12px;
+}
+
+.investing-orders-section .investing-empty h3 {
+  margin: 12px 0 6px;
+}
+
+.investing-orders-section .investing-empty p {
+  color: var(--muted-text, #929ba5);
+  font-size: 13px;
+}
+
+.admin-investments {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  color: var(--page-text, #fff);
+}
+
+.admin-investment-header,
+.admin-investment-modal-header,
+.admin-investment-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.admin-investment-eyebrow {
+  color: #31acee;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.admin-investment-header h2 {
+  margin: 7px 0;
+  font-size: 25px;
+}
+
+.admin-investment-header p,
+.admin-investment-modal-header p {
+  margin: 0;
+  color: #929ba5;
+  font-size: 13px;
+}
+
+.admin-investment-refresh,
+.admin-investment-view,
+.admin-investment-cancel {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #151e26;
+  color: #fff;
+  padding: 10px 15px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.admin-investment-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.admin-investment-stats > div {
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: #10171e;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-investment-stats span,
+.admin-investment-details span,
+.admin-investment-customer-notes span {
+  color: #929ba5;
+  font-size: 12px;
+}
+
+.admin-investment-stats strong {
+  font-size: 22px;
+}
+
+.admin-investment-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.admin-investment-tabs button {
+  padding: 13px 17px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #929ba5;
+  cursor: pointer;
+}
+
+.admin-investment-tabs button.active {
+  color: #31acee;
+  border-bottom-color: #31acee;
+}
+
+.admin-investment-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-investment-toolbar input,
+.admin-investment-toolbar select,
+.admin-investment-note input,
+.admin-investment-note textarea {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: #10171e;
+  color: #fff;
+  outline: none;
+}
+
+.admin-investment-toolbar select {
+  min-width: 145px;
+}
+
+.admin-investment-search {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-left: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: #10171e;
+  color: #929ba5;
+}
+
+.admin-investment-search input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+}
+
+.admin-investment-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: #10171e;
+}
+
+.admin-investment-table {
+  width: 100%;
+  min-width: 1050px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-investment-table th,
+.admin-investment-table td {
+  padding: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.admin-investment-table th {
+  color: #929ba5;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.admin-investment-table td strong,
+.admin-investment-table td small {
+  display: block;
+}
+
+.admin-investment-table td small {
+  margin-top: 5px;
+  color: #929ba5;
+  font-size: 11px;
+}
+
+.admin-investment-status,
+.admin-investment-mode {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: capitalize;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.admin-investment-status.pending {
+  color: #f5bd55;
+  background: rgba(245, 189, 85, 0.12);
+}
+
+.admin-investment-status.approved {
+  color: #35d49a;
+  background: rgba(53, 212, 154, 0.12);
+}
+
+.admin-investment-status.rejected,
+.admin-investment-status.cancelled {
+  color: #ff7777;
+  background: rgba(255, 119, 119, 0.12);
+}
+
+.admin-investment-mode.real {
+  color: #54b8f4;
+}
+
+.admin-investment-mode.demo {
+  color: #c29aff;
+}
+
+.admin-investment-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.admin-investment-modal {
+  width: min(650px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 15px;
+  background: #10171e;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.4);
+}
+
+.admin-investment-modal-header {
+  margin-bottom: 22px;
+}
+
+.admin-investment-modal-header h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+
+.admin-investment-modal-header > button {
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 26px;
+  cursor: pointer;
+}
+
+.admin-investment-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+  margin-bottom: 20px;
+}
+
+.admin-investment-details > div {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.admin-investment-details strong,
+.admin-investment-details small {
+  display: block;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+
+.admin-investment-details small {
+  color: #929ba5;
+  font-size: 11px;
+}
+
+.admin-investment-customer-notes {
+  margin-bottom: 18px;
+  padding: 14px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.admin-investment-customer-notes p {
+  margin-bottom: 0;
+  color: #c5cbd1;
+  white-space: pre-wrap;
+}
+
+.admin-investment-note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 15px 0;
+  color: #c5cbd1;
+  font-size: 12px;
+}
+
+.admin-investment-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.admin-investment-modal-actions button {
+  flex: 1;
+  min-width: 130px;
+  padding: 12px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-investment-approve {
+  background: #168d68;
+}
+
+.admin-investment-reject {
+  background: #b94343;
+}
+
+.admin-investment-modal-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-investment-cancel {
+  margin-top: 14px;
+}
+
+.admin-investment-empty {
+  padding: 25px !important;
+  color: #929ba5;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .admin-investment-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-investment-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-investment-toolbar {
+    flex-direction: column;
+  }
+
+  .admin-investment-toolbar > *,
+  .admin-investment-search {
+    width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .admin-investment-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-investment-details {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-investment-modal {
+    padding: 17px;
+  }
+}
+.portfolio-visibility-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 3px;
+  margin-left: 6px;
+  opacity: 0.75;
+  transition: opacity 0.2s ease;
+}
+
+.portfolio-visibility-toggle:hover {
+  opacity: 1;
+}
+
+.portfolio-visibility-toggle:focus-visible {
+  outline: 2px solid #31acee;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.mining-page {
+  position: relative;
+}
+
+.mining-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 28px 0 20px;
+}
+
+.mining-toolbar h2 {
+  margin: 0 0 6px;
+  font-size: 21px;
+}
+
+.mining-toolbar p,
+.mining-description {
+  color: var(--muted, #94a3b8);
+  font-size: 13px;
+}
+
+.mining-refresh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  background: var(--surface-bg);
+  color: inherit;
+  cursor: pointer;
+}
+
+.mining-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid var(--surface-border);
+  margin-bottom: 22px;
+  overflow-x: auto;
+}
+
+.mining-tabs button {
+  padding: 13px 17px;
+  background: transparent;
+  color: var(--muted, #94a3b8);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mining-tabs button.active {
+  color: var(--page-text, #fff);
+  border-bottom-color: #1688da;
+}
+
+.mining-products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 18px;
+}
+
+.mining-product {
+  min-width: 0;
+}
+
+.mining-available {
+  color: #22c55e;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.mining-roi {
+  color: #22c55e;
+  font-size: 25px;
+  font-weight: 750;
+  margin: 18px 0;
+}
+
+.mining-roi small {
+  display: block;
+  color: var(--muted, #94a3b8);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.mining-details {
+  display: grid;
+  gap: 11px;
+  margin: 18px 0;
+}
+
+.mining-details p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.mining-details p span {
+  color: var(--muted, #94a3b8);
+}
+
+.mining-history-section {
+  margin: 24px 0;
+}
+
+.mining-history-section h3,
+.mining-how h3 {
+  margin-bottom: 16px;
+}
+
+.mining-history-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  margin-bottom: 10px;
+  border: 1px solid var(--surface-border);
+  border-radius: 10px;
+  background: var(--surface-bg);
+}
+
+.mining-history-card div {
+  display: grid;
+  gap: 5px;
+}
+
+.mining-history-card small {
+  color: var(--muted, #94a3b8);
+  font-size: 11px;
+}
+
+.mining-how {
+  padding: 22px;
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  background: var(--surface-bg);
+  line-height: 1.8;
+}
+
+.mining-loading {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  color: var(--muted, #94a3b8);
+}
+
+.mining-spin {
+  animation: mining-rotate 1s linear infinite;
+}
+
+@keyframes mining-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mining-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.mining-modal {
+  position: relative;
+  width: min(100%, 460px);
+  padding: 26px;
+  border: 1px solid var(--surface-border);
+  border-radius: 14px;
+  background: var(--surface-bg, #10161b);
+  color: var(--page-text, #fff);
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.4);
+}
+
+.mining-modal h2 {
+  margin: 0 0 8px;
+}
+
+.mining-modal > p,
+.mining-modal > small {
+  color: var(--muted, #94a3b8);
+}
+
+.mining-modal label {
+  display: block;
+  margin: 20px 0 8px;
+  font-size: 13px;
+}
+
+.mining-modal input,
+.mining-modal select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  background: var(--page-bg, #05080b);
+  color: inherit;
+}
+
+.mining-modal-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 15px;
+  margin: 20px 0;
+  border-radius: 9px;
+  background: var(--page-bg, #05080b);
+  font-size: 12px;
+}
+
+.mining-modal-summary span {
+  color: var(--muted, #94a3b8);
+}
+
+.mining-modal .ref-submit {
+  width: 100%;
+}
+
+.mining-modal-close {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .mining-toolbar {
+    align-items: flex-start;
+  }
+
+  .mining-history-card {
+    align-items: flex-start;
+  }
+
+  .mining-modal {
+    padding: 20px;
+  }
+}
+
+/* =====================================================
+   FALCON CRYPTO MARKETS - MINING ADMIN
+   ===================================================== */
+
+.mining-page,
+.mining-admin {
+  width: 100%;
+  min-width: 0;
+  color: var(--text-primary, #f5f7fa);
+}
+
+.mining-page button,
+.mining-admin button {
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.mining-page button:disabled,
+.mining-admin button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Admin overview */
+
+.ref-full {
+  width: 100%;
+  min-width: 0;
+}
+
+.ref-summary-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border-radius: 13px;
+  background: var(--card-bg, #151922);
+}
+
+.ref-summary-card > span {
+  display: block;
+  color: var(--text-muted, #929baa);
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.ref-summary-card > strong {
+  display: block;
+  font-size: 23px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ref-summary-card h3 {
+  font-size: 15px;
+  font-weight: 650;
+  margin-bottom: 12px;
+}
+
+.ref-summary-card p {
+  margin-top: 9px;
+  font-size: 13px;
+}
+
+.ref-summary-card .ref-submit {
+  margin-top: 15px;
+}
+
+.ref-muted {
+  color: var(--text-muted, #929baa);
+}
+
+/* Admin tabs */
+
+.ref-tabs,
+.mining-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border-color, #292e38);
+  padding-bottom: 12px;
+}
+
+.ref-tabs button,
+.mining-tabs button {
+  padding: 10px 16px;
+  border-radius: 8px;
+  color: var(--text-muted, #9ca3af);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ref-tabs button:hover,
+.mining-tabs button:hover {
+  background: rgba(22, 136, 218, 0.09);
+  color: #1688da;
+}
+
+.ref-tabs button.active,
+.mining-tabs button.active {
+  color: #fff;
+  background: #1688da;
+}
+
+/* Mining admin products */
+
+.ref-product {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  background: var(--card-bg, #151922);
+}
+
+.ref-product strong {
+  overflow-wrap: anywhere;
+}
+
+.ref-product p {
+  margin-top: 6px;
+}
+
+.ref-product + .ref-product {
+  margin-top: 10px;
+}
+
+.ref-product .positive {
+  color: #25c98a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Admin form */
+
+.ref-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 11px 13px;
+  color: var(--text-primary, #f5f7fa);
+  background: var(--input-bg, #10141c);
+  border: 1px solid var(--border-color, #343b48);
+  border-radius: 8px;
+  outline: none;
+  font-size: 14px;
+}
+
+.ref-input:focus {
+  border-color: #1688da;
+  box-shadow: 0 0 0 3px rgba(22, 136, 218, 0.12);
+}
+
+.ref-input::placeholder {
+  color: #777f8d;
+}
+
+.ref-input option {
+  background: #151922;
+  color: #fff;
+}
+
+.ref-input:disabled {
+  opacity: 0.6;
+}
+
+.ref-submit,
+.ref-dark-button {
+  min-height: 42px;
+  padding: 10px 17px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.ref-submit {
+  color: #fff;
+  background: #1688da;
+}
+
+.ref-submit:hover {
+  background: #0874bd;
+}
+
+.ref-dark-button {
+  color: var(--text-primary, #fff);
+  background: #252c38;
+  border: 1px solid #343c49;
+}
+
+.ref-dark-button:hover {
+  background: #343e4d;
+}
+
+/* Status badges */
+
+.ref-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: rgba(148, 163, 184, 0.12);
+  color: #b9c3d1;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.4px;
+}
+
+.ref-status.active,
+.ref-status.approved,
+.ref-status.connected {
+  color: #36d69b;
+  background: rgba(34, 197, 135, 0.12);
+}
+
+.ref-status.pending {
+  color: #f6bd55;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.ref-status.rejected,
+.ref-status.closed,
+.ref-status.failed {
+  color: #ff727c;
+  background: rgba(239, 68, 68, 0.12);
+}
+
+/* Admin tables */
+
+.ref-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-color, #292e38);
+  border-radius: 10px;
+}
+
+.ref-table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.ref-table th,
+.ref-table td {
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--border-color, #292e38);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ref-table th {
+  color: var(--text-muted, #9ca3af);
+  background: rgba(255, 255, 255, 0.025);
+  font-weight: 700;
+}
+
+.ref-table td {
+  color: var(--text-primary, #e8edf4);
+}
+
+.ref-table tr:last-child td {
+  border-bottom: 0;
+}
+
+/* =====================================================
+   CUSTOMER MINING PAGE
+   ===================================================== */
+
+.mining-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.ref-summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 14px;
+}
+
+.mining-page .ref-summary-card {
+  background: var(--card-bg, #151922);
+}
+
+.mining-page .ref-summary-card > strong {
+  font-size: clamp(22px, 3vw, 30px);
+}
+
+.mining-page .ref-summary-card button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ref-mining-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.ref-mining-metrics > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ref-mining-metrics span {
+  color: var(--text-muted, #9ca3af);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.ref-mining-metrics strong {
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+
+/* Toolbar */
+
+.mining-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.mining-toolbar h2 {
+  font-size: 22px;
+  font-weight: 750;
+}
+
+.mining-toolbar p {
+  color: var(--text-muted, #9ca3af);
+  font-size: 13px;
+  margin-top: 5px;
+}
+
+.mining-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 14px;
+  color: #fff;
+  background: #252c38;
+  border: 1px solid #343c49;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+/* Pool cards */
+
+.ref-subheading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ref-subheading strong {
+  font-size: 15px;
+}
+
+.ref-subheading span {
+  color: var(--text-muted, #9ca3af);
+  font-size: 12px;
+}
+
+.ref-products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.mining-product {
+  padding: 20px;
+  background: var(--card-bg, #151922);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border-radius: 13px;
+}
+
+.mining-product header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mining-product header > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #aeb9c9;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mining-available {
+  color: #37d99b;
+  background: rgba(34, 197, 135, 0.1);
+  border-radius: 20px;
+  padding: 5px 9px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.mining-product h3 {
+  font-size: 19px;
+  font-weight: 750;
+  margin-top: 17px;
+}
+
+.mining-description {
+  min-height: 38px;
+  margin-top: 7px;
+  color: var(--text-muted, #929baa);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.mining-roi {
+  margin: 18px 0;
+  padding: 14px;
+  color: #37d99b;
+  background: rgba(34, 197, 135, 0.07);
+  border: 1px solid rgba(34, 197, 135, 0.13);
+  border-radius: 9px;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.mining-roi small {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-muted, #929baa);
+  font-size: 9px;
+  letter-spacing: 0.7px;
+}
+
+.mining-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+  margin-bottom: 19px;
+}
+
+.mining-details p {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mining-details p span {
+  color: var(--text-muted, #929baa);
+  font-size: 11px;
+}
+
+.mining-details p strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.mining-product > button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* History */
+
+.mining-history-section {
+  margin-bottom: 24px;
+}
+
+.mining-history-section h3 {
+  margin-bottom: 14px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.mining-history-card {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr auto;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+  padding: 16px;
+  background: var(--card-bg, #151922);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border-radius: 10px;
+}
+
+.mining-history-card > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mining-history-card strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.mining-history-card small {
+  color: var(--text-muted, #929baa);
+  font-size: 11px;
+}
+
+/* How it works */
+
+.mining-how {
+  padding: 22px;
+  border: 1px solid var(--border-color, #292e38);
+  border-radius: 12px;
+  background: var(--card-bg, #151922);
+}
+
+.mining-how h3 {
+  margin-bottom: 15px;
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.mining-how ol {
+  padding-left: 22px;
+}
+
+.mining-how li {
+  padding: 6px 0;
+  color: var(--text-muted, #aab3c0);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.mining-how p {
+  margin-top: 17px;
+  padding: 13px;
+  background: rgba(22, 136, 218, 0.08);
+  border-radius: 8px;
+  color: #aabbd0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* Mining modal */
+
+.mining-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 18px;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(5px);
+}
+
+.mining-modal {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 26px;
+  background: var(--card-bg, #171c26);
+  border: 1px solid var(--border-color, #343c49);
+  border-radius: 15px;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.4);
+}
+
+.mining-modal h2 {
+  font-size: 21px;
+  font-weight: 750;
+}
+
+.mining-modal > p {
+  margin: 7px 0 20px;
+  color: var(--text-muted, #929baa);
+  font-size: 13px;
+}
+
+.mining-modal label {
+  display: block;
+  margin: 16px 0 7px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.mining-modal input,
+.mining-modal select {
+  width: 100%;
+  min-height: 45px;
+  padding: 11px;
+  color: #fff;
+  background: #10141c;
+  border: 1px solid #343c49;
+  border-radius: 8px;
+  outline: none;
+}
+
+.mining-modal input:focus,
+.mining-modal select:focus {
+  border-color: #1688da;
+}
+
+.mining-modal > small {
+  display: block;
+  margin-top: 8px;
+  color: var(--text-muted, #929baa);
+  font-size: 11px;
+}
+
+.mining-modal-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+  margin: 20px 0;
+  padding: 15px;
+  background: rgba(255, 255, 255, 0.035);
+  border-radius: 9px;
+}
+
+.mining-modal-summary span {
+  color: var(--text-muted, #929baa);
+  font-size: 12px;
+}
+
+.mining-modal-summary strong {
+  text-align: right;
+  font-size: 12px;
+}
+
+.mining-modal > .ref-submit {
+  width: 100%;
+}
+
+.mining-modal-close {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: #fff;
+  background: #303744;
+  border-radius: 8px;
+}
+
+/* Loading */
+
+.mining-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  gap: 12px;
+  color: var(--text-muted, #929baa);
+  font-size: 13px;
+}
+
+.mining-spin {
+  animation: mining-rotate 1s linear infinite;
+}
+
+@keyframes mining-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ref-empty {
+  padding: 24px 12px;
+  color: var(--text-muted, #929baa);
+  text-align: center;
+  font-size: 13px;
+}
+
+/* Responsive */
+
+@media (max-width: 850px) {
+  .ref-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ref-products {
+    grid-template-columns: 1fr;
+  }
+
+  .mining-history-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .mining-page {
+    gap: 16px;
+  }
+
+  .ref-tabs,
+  .mining-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .ref-tabs button,
+  .mining-tabs button {
+    flex-shrink: 0;
+    padding: 9px 12px;
+  }
+
+  .ref-mining-metrics {
+    gap: 13px;
+  }
+
+  .ref-mining-metrics strong {
+    font-size: 16px;
+  }
+
+  .mining-toolbar h2 {
+    font-size: 19px;
+  }
+
+  .mining-product {
+    padding: 15px;
+  }
+
+  .mining-history-card {
+    grid-template-columns: 1fr 1fr;
+    padding: 13px;
+  }
+
+  .mining-modal {
+    padding: 21px 17px;
+  }
+
+  .ref-product {
+    padding: 14px;
+  }
+}
+
+/* =========================================
+   MINING ADMIN - PURPLE THEME
+========================================= */
+
+.mining-admin {
+  --mining-accent: #9b7bff;
+  --mining-accent-hover: #805de8;
+  --mining-accent-light: rgba(155, 123, 255, 0.12);
+  --mining-accent-border: rgba(155, 123, 255, 0.25);
+}
+
+/* Admin tabs */
+
+.mining-admin .ref-tabs button.active {
+  color: #fff;
+  background: var(--mining-accent);
+}
+
+.mining-admin .ref-tabs button:hover {
+  color: var(--mining-accent);
+  background: var(--mining-accent-light);
+}
+
+/* Primary buttons */
+
+.mining-admin .ref-submit {
+  background: var(--mining-accent);
+  border-color: var(--mining-accent);
+  color: #fff;
+}
+
+.mining-admin .ref-submit:hover {
+  background: var(--mining-accent-hover);
+  border-color: var(--mining-accent-hover);
+}
+
+/* Input focus */
+
+.mining-admin .ref-input:focus {
+  border-color: var(--mining-accent);
+  box-shadow: 0 0 0 3px var(--mining-accent-light);
+}
+
+/* Overview highlights */
+
+.mining-admin .ref-summary-card > strong {
+  color: var(--mining-accent);
+}
+
+/* Links and accent text */
+
+.mining-admin .ref-muted a,
+.mining-admin a {
+  color: var(--mining-accent);
+}
+
+/* Active status and positive indicators retain green */
+
+.mining-admin .ref-status.active,
+.mining-admin .ref-status.approved {
+  color: #36d69b;
+  background: rgba(34, 197, 135, 0.12);
+}
+
+/* Admin product card hover */
+
+.mining-admin .ref-product {
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.mining-admin .ref-product:hover {
+  border-color: var(--mining-accent-border);
+}
+
+/* Table highlight */
+
+.mining-admin .ref-table th {
+  background: var(--mining-accent-light);
+}
+
+/* Purple focus for selects */
+
+.mining-admin select:focus {
+  border-color: var(--mining-accent);
+  outline: none;
+}
+
+.estate-page .ref-top-metric {
+  padding: 22px;
+  border-radius: 14px;
+  background: rgba(155, 123, 255, 0.07);
+  border: 1px solid rgba(155, 123, 255, 0.16);
+}
+
+.estate-currency-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.estate-currency-values strong {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.estate-currency-values small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.estate-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.estate-project-image {
+  position: relative;
+  overflow: hidden;
+  min-height: 190px;
+  background: rgba(155, 123, 255, 0.08);
+}
+
+.estate-open-label {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  color: #fff;
+  background: #805de8;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.estate-image-placeholder {
+  min-height: 190px;
+  display: grid;
+  place-items: center;
+  color: #9b7bff;
+}
+
+.estate-location {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.estate-history {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.estate-history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 15px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--card-bg);
+}
+
+.estate-history-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.estate-history-row small {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.estate-invest-modal label {
+  display: block;
+  margin: 16px 0 7px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.estate-invest-modal input,
+.estate-invest-modal textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--page-bg);
+  color: var(--text-primary);
+  resize: vertical;
+}
+
+.estate-invest-modal input:focus,
+.estate-invest-modal textarea:focus {
+  outline: none;
+  border-color: #9b7bff;
+  box-shadow: 0 0 0 3px rgba(155, 123, 255, 0.12);
+}
+
+.estate-order-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 20px 0;
+  padding: 14px;
+  border-radius: 9px;
+  background: rgba(155, 123, 255, 0.08);
+}
+
+.estate-skeleton {
+  height: 100px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04),
+    rgba(255, 255, 255, 0.1),
+    rgba(255, 255, 255, 0.04)
+  );
+  background-size: 200% 100%;
+  animation: estate-loading 1.4s infinite;
+}
+
+@keyframes estate-loading {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 650px) {
+  .estate-history-row {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .estate-currency-values {
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+.admin-estate {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.admin-estate-heading,
+.admin-estate-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.admin-estate-heading h2,
+.admin-estate-toolbar h3 {
+  margin: 0 0 6px;
+}
+
+.admin-estate-heading p,
+.admin-estate-toolbar p {
+  color: var(--muted, #9298a8);
+  margin: 0;
+  font-size: 13px;
+}
+
+.admin-estate-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.admin-estate-metrics article {
+  border: 1px solid var(--border, #252b38);
+  border-radius: 13px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--card, #101620);
+}
+
+.admin-estate-metrics svg {
+  width: 19px;
+  color: #9b7bff;
+}
+
+.admin-estate-metrics strong {
+  font-size: 25px;
+}
+
+.admin-estate-metrics span {
+  color: var(--muted, #9298a8);
+  font-size: 12px;
+}
+
+.admin-estate-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.admin-estate-card {
+  overflow: hidden;
+  border: 1px solid var(--border, #252b38);
+  border-radius: 14px;
+  background: var(--card, #101620);
+}
+
+.admin-estate-image {
+  height: 185px;
+  background: #171e2b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  color: #8d94a5;
+}
+
+.admin-estate-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.estate-status {
+  display: inline-flex;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  text-transform: capitalize;
+  background: #303746;
+  color: #dce1ec;
+}
+
+.admin-estate-image .estate-status {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.estate-status.open,
+.estate-status.approved {
+  background: #123c2e;
+  color: #6ee7b7;
+}
+
+.estate-status.pending {
+  background: #493715;
+  color: #fcd34d;
+}
+
+.estate-status.closed,
+.estate-status.rejected,
+.estate-status.archived {
+  background: #49252a;
+  color: #fda4af;
+}
+
+.admin-estate-card-body {
+  padding: 17px;
+}
+
+.admin-estate-card-body h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.admin-estate-card-body > p {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--muted, #9298a8);
+  font-size: 12px;
+}
+
+.admin-estate-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 17px 0;
+}
+
+.admin-estate-facts span {
+  color: var(--muted, #9298a8);
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.admin-estate-facts strong {
+  color: var(--foreground, #f3f4f6);
+  font-size: 13px;
+}
+
+.admin-estate-actions,
+.estate-review-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-estate-actions button,
+.estate-review-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--border, #303746);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.admin-estate-actions button.danger,
+.estate-review-actions button.danger {
+  color: #fb7185;
+}
+
+.admin-estate-table-wrap {
+  overflow-x: auto;
+  width: 100%;
+}
+
+.admin-estate-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.admin-estate-table th,
+.admin-estate-table td {
+  padding: 13px 11px;
+  border-bottom: 1px solid var(--border, #252b38);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.admin-estate-table th {
+  color: var(--muted, #9298a8);
+  font-weight: 600;
+}
+
+.admin-estate-table td small {
+  display: block;
+  color: var(--muted, #9298a8);
+  margin-top: 4px;
+}
+
+.estate-review-actions input {
+  width: 150px;
+  min-width: 110px;
+  padding: 8px;
+  border: 1px solid var(--border, #303746);
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+}
+
+.admin-estate-form {
+  width: min(680px, calc(100vw - 28px));
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--card, #101620);
+  color: var(--foreground, #f3f4f6);
+  border: 1px solid var(--border, #303746);
+  border-radius: 16px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.admin-estate-form header,
+.admin-estate-form footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-estate-form header h2 {
+  margin: 0 0 5px;
+}
+
+.admin-estate-form header p {
+  margin: 0;
+  color: var(--muted, #9298a8);
+  font-size: 12px;
+}
+
+.admin-estate-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--muted, #9298a8);
+}
+
+.admin-estate-form input,
+.admin-estate-form textarea,
+.admin-estate-form select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--border, #303746);
+  border-radius: 8px;
+  background: #0b111a;
+  color: #f3f4f6;
+  font: inherit;
+  outline: none;
+}
+
+.admin-estate-form input:focus,
+.admin-estate-form textarea:focus,
+.admin-estate-form select:focus {
+  border-color: #9b7bff;
+}
+
+.admin-estate-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.admin-estate-form footer {
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+@media (max-width: 700px) {
+  .admin-estate-grid,
+  .admin-estate-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-estate-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-estate-form {
+    padding: 16px;
+  }
+}

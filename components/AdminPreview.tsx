@@ -3,6 +3,9 @@ import { useCallback, useEffect, useState } from "react";
 import { getApi, postApi, notify } from "../lib/api";
 import { Search } from "lucide-react";
 import { BrandingSettings } from "./Branding";
+import { AdminInvestmentsPanel } from "./AdminInvestmentsPanel";
+import { AdminEstatePanel } from "./AdminEstatePanel";
+import Swal from "sweetalert2";
 const tabs = [
   "Users",
   "Payments",
@@ -17,6 +20,7 @@ const tabs = [
   "Copy Trading",
   "Wallets",
   "Investments",
+  "Real Estate",
   "Stakings",
   "Minings",
   "Branding",
@@ -4425,6 +4429,799 @@ function AdminWalletsPanel() {
     </div>
   );
 }
+
+type MiningPoolAdmin = {
+  id: number;
+  name: string;
+  coin_symbol: string;
+  currency: string;
+  description: string;
+  min_amount: string;
+  max_amount: string;
+  hashrate: string;
+  hashrate_unit: string;
+  cycle_type: string;
+  duration_days: number;
+  roi_percent: string;
+  is_active: number | string;
+};
+
+type MiningRequestAdmin = {
+  id: number;
+  user_id: number;
+  user_name: string;
+  user_email: string;
+  pool_name: string;
+  symbol: string;
+  amount: string;
+  currency: string;
+  account_mode: string;
+  reference: string;
+  status: string;
+  admin_note?: string | null;
+  created_at: string;
+};
+
+type MiningContractAdmin = {
+  id: number;
+  user_name: string;
+  user_email: string;
+  pool_name: string;
+  symbol: string;
+  currency: string;
+  account_mode: "real" | "demo";
+  principal_amount: string;
+  total_earned: string;
+  status: string;
+  started_at: string;
+  ends_at?: string;
+};
+
+type MiningEarningAdmin = {
+  id: number;
+  user_name: string;
+  pool_name: string;
+  currency: string;
+  amount: string;
+  earning_date: string;
+  reference: string;
+};
+
+function AdminMiningManager() {
+  const [tab, setTab] = useState("Overview");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const [pools, setPools] = useState<MiningPoolAdmin[]>([]);
+  const [requests, setRequests] = useState<MiningRequestAdmin[]>([]);
+  const [contracts, setContracts] = useState<MiningContractAdmin[]>([]);
+  const [earnings, setEarnings] = useState<MiningEarningAdmin[]>([]);
+  const [stats, setStats] = useState<any>({});
+
+  const [editingPool, setEditingPool] = useState<MiningPoolAdmin | null>(null);
+
+  const emptyPoolForm = {
+    name: "",
+    coin_symbol: "BTC",
+    currency: "USD",
+    hashrate: "0",
+    hashrate_unit: "GH/s",
+    min_amount: "",
+    max_amount: "",
+    roi_percent: "0",
+    cycle_type: "daily",
+    duration_days: "30",
+    description: "",
+    is_active: "1",
+  };
+
+  const [poolForm, setPoolForm] = useState(emptyPoolForm);
+
+  const [earningForm, setEarningForm] = useState({
+    contract_id: "",
+    amount: "",
+    earning_date: new Date().toISOString().slice(0, 10),
+    description: "",
+  });
+
+  const money = (value: string | number, currency = "USD") =>
+    `${currency} ${Number(value || 0).toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 8,
+    })}`;
+
+  const loadMining = useCallback(async () => {
+    try {
+      const response: any = await getApi("admin_mining_data");
+      const data = response?.data ?? response;
+
+      setPools(Array.isArray(data.pools) ? data.pools : []);
+      setRequests(Array.isArray(data.requests) ? data.requests : []);
+      setContracts(Array.isArray(data.contracts) ? data.contracts : []);
+      setEarnings(Array.isArray(data.earnings) ? data.earnings : []);
+      setStats(data.stats ?? {});
+    } catch (error: any) {
+      Swal.fire(
+        "Unable to load mining data",
+        error?.message || "Please try again.",
+        "error",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadMining();
+  }, [loadMining]);
+
+  const savePool = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (saving) return;
+
+    setSaving(true);
+
+    try {
+      await postApi("admin_mining_pool_save", {
+        ...poolForm,
+        id: editingPool?.id ?? 0,
+        duration_days: Number(poolForm.duration_days),
+        is_active: Number(poolForm.is_active),
+      });
+
+      await loadMining();
+
+      setEditingPool(null);
+      setPoolForm({ ...emptyPoolForm });
+
+      await Swal.fire("Saved", "Mining pool saved successfully.", "success");
+    } catch (error: any) {
+      Swal.fire(
+        "Error",
+        error?.message || "Unable to save mining pool.",
+        "error",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const editPool = (pool: MiningPoolAdmin) => {
+    setEditingPool(pool);
+
+    setPoolForm({
+      name: pool.name,
+      coin_symbol: pool.coin_symbol,
+      currency: pool.currency || "USD",
+      hashrate: String(pool.hashrate || "0"),
+      hashrate_unit: pool.hashrate_unit || "GH/s",
+      min_amount: String(pool.min_amount),
+      max_amount: String(pool.max_amount),
+      roi_percent: String(pool.roi_percent || "0"),
+      cycle_type: pool.cycle_type || "daily",
+      duration_days: String(pool.duration_days || 30),
+      description: pool.description || "",
+      is_active: String(pool.is_active ?? 1),
+    });
+
+    setTab("Pools");
+  };
+
+  const changePoolStatus = async (pool: MiningPoolAdmin) => {
+    const next = Number(pool.is_active) === 1 ? 0 : 1;
+    const result = await Swal.fire({
+      title: next ? "Activate this pool?" : "Deactivate this pool?",
+      text: pool.name,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonText: next ? "Activate" : "Deactivate",
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      await postApi("admin_mining_pool_status", {
+        id: pool.id,
+        is_active: next,
+      });
+      await loadMining();
+      Swal.fire("Updated", "Pool status updated.", "success");
+    } catch (error: any) {
+      Swal.fire("Error", error?.message || "Unable to update pool.", "error");
+    }
+  };
+
+  const reviewRequest = async (
+    request: MiningRequestAdmin,
+    decision: "approve" | "reject",
+  ) => {
+    const result = await Swal.fire({
+      title:
+        decision === "approve"
+          ? "Approve mining request?"
+          : "Reject mining request?",
+      html: `<p>${request.user_name} · ${request.pool_name}</p>
+             <p>${money(request.amount, request.currency)}</p>`,
+      input: "textarea",
+      inputLabel: "Admin note (optional)",
+      inputPlaceholder: "Enter a note for the user...",
+      showCancelButton: true,
+      confirmButtonText:
+        decision === "approve" ? "Approve request" : "Reject request",
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      await postApi("admin_mining_order_action", {
+        id: request.id,
+        decision,
+        admin_note: result.value || "",
+      });
+      await loadMining();
+      Swal.fire("Updated", "Mining request reviewed.", "success");
+    } catch (error: any) {
+      Swal.fire(
+        "Error",
+        error?.message || "Unable to review request.",
+        "error",
+      );
+    }
+  };
+
+  const fundRequest = async (request: MiningRequestAdmin) => {
+    const result = await Swal.fire({
+      title: "Fund mining balance",
+      html: `
+        <p>${request.user_name} · ${request.pool_name}</p>
+        <p>Approved amount: ${money(request.amount, request.currency)}</p>
+        <input id="mining-fund-amount" class="swal2-input"
+          type="number" min="0.00000001" step="0.00000001"
+          placeholder="Funding amount"
+          value="${request.amount}">
+        <input id="mining-fund-source" class="swal2-input"
+          placeholder="Verified funding source">
+        <textarea id="mining-fund-note" class="swal2-textarea"
+          placeholder="Funding reference or admin note"></textarea>
+      `,
+      focusConfirm: false,
+      showCancelButton: true,
+      confirmButtonText: "Fund and activate",
+      preConfirm: () => {
+        const amount = (
+          document.getElementById("mining-fund-amount") as HTMLInputElement
+        )?.value;
+        const source = (
+          document.getElementById("mining-fund-source") as HTMLInputElement
+        )?.value;
+        const note = (
+          document.getElementById("mining-fund-note") as HTMLTextAreaElement
+        )?.value;
+
+        if (!amount || Number(amount) <= 0 || !source?.trim()) {
+          Swal.showValidationMessage(
+            "Enter a valid amount and funding source.",
+          );
+          return false;
+        }
+        return { amount, source, note };
+      },
+    });
+
+    if (!result.isConfirmed || !result.value) return;
+
+    try {
+      await postApi("admin_mining_fund", {
+        id: request.id,
+        amount: result.value.amount,
+        funding_source: result.value.source,
+        note: result.value.note,
+      });
+      await loadMining();
+      Swal.fire(
+        "Mining funded",
+        "The user's mining balance has been funded and the contract activated.",
+        "success",
+      );
+    } catch (error: any) {
+      Swal.fire(
+        "Funding failed",
+        error?.message || "Unable to fund request.",
+        "error",
+      );
+    }
+  };
+
+  const addEarning = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (saving) return;
+
+    setSaving(true);
+    try {
+      await postApi("admin_mining_add_earning", {
+        ...earningForm,
+        contract_id: Number(earningForm.contract_id),
+      });
+
+      Swal.fire(
+        "Recorded",
+        "Mining earnings recorded successfully.",
+        "success",
+      );
+      setEarningForm({
+        contract_id: "",
+        amount: "",
+        earning_date: new Date().toISOString().slice(0, 10),
+        description: "",
+      });
+      await loadMining();
+    } catch (error: any) {
+      Swal.fire(
+        "Error",
+        error?.message || "Unable to record earnings.",
+        "error",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const closeContract = async (contract: MiningContractAdmin) => {
+    const result = await Swal.fire({
+      title: "Close mining contract?",
+      text: `${contract.user_name} · ${contract.pool_name}`,
+      input: "textarea",
+      inputLabel: "Reason or admin note",
+      showCancelButton: true,
+      confirmButtonText: "Close contract",
+      icon: "warning",
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      await postApi("admin_mining_close", {
+        contract_id: contract.id,
+        note: result.value || "",
+      });
+      await loadMining();
+      Swal.fire("Closed", "Mining contract closed successfully.", "success");
+    } catch (error: any) {
+      Swal.fire(
+        "Error",
+        error?.message || "Unable to close contract.",
+        "error",
+      );
+    }
+  };
+
+  const pending = requests.filter((r) => r.status === "pending");
+  const approved = requests.filter((r) => r.status === "approved");
+  const active = contracts.filter((c) => c.status === "active");
+
+  if (loading) {
+    return (
+      <section className="ref-panel ref-full">
+        <div className="ref-skeleton" />
+        <div className="ref-skeleton" />
+        <div className="ref-skeleton" />
+      </section>
+    );
+  }
+
+  return (
+    <section className="ref-panel ref-full space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold">Mining Management</h2>
+          <p className="ref-muted text-sm">
+            Manage pools, funding, contracts and verified earnings.
+          </p>
+        </div>
+        <button className="ref-dark-button" onClick={loadMining}>
+          Refresh data
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          ["Active pools", stats.active_pools ?? 0],
+          ["Pending requests", stats.pending_requests ?? 0],
+          ["Active contracts", stats.active_contracts ?? 0],
+          ["Recorded earnings", money(stats.total_earnings ?? 0)],
+        ].map(([label, value]) => (
+          <div className="ref-summary-card" key={String(label)}>
+            <span>{label}</span>
+            <strong>{value}</strong>
+          </div>
+        ))}
+      </div>
+
+      <div className="ref-tabs">
+        {["Overview", "Pools", "Requests", "Contracts", "Earnings"].map(
+          (item) => (
+            <button
+              key={item}
+              className={tab === item ? "active" : ""}
+              onClick={() => setTab(item)}
+            >
+              {item}
+            </button>
+          ),
+        )}
+      </div>
+
+      {tab === "Overview" && (
+        <div className="grid md:grid-cols-2 gap-4">
+          <div className="ref-summary-card">
+            <h3>Requests awaiting review</h3>
+            <strong>{pending.length}</strong>
+            <p className="ref-muted">Review new user mining requests.</p>
+            <button className="ref-submit" onClick={() => setTab("Requests")}>
+              Review requests
+            </button>
+          </div>
+          <div className="ref-summary-card">
+            <h3>Approved requests awaiting funding</h3>
+            <strong>{approved.length}</strong>
+            <p className="ref-muted">
+              Fund approved requests to activate contracts.
+            </p>
+            <button className="ref-submit" onClick={() => setTab("Requests")}>
+              Fund requests
+            </button>
+          </div>
+        </div>
+      )}
+
+      {tab === "Pools" && (
+        <div className="space-y-4">
+          <h3 className="font-semibold">
+            {editingPool ? "Edit mining pool" : "Create mining pool"}
+          </h3>
+
+          <form onSubmit={savePool} className="grid md:grid-cols-2 gap-3">
+            {[
+              ["name", "Pool name"],
+              ["coin_symbol", "Coin symbol"],
+              ["currency", "Currency"],
+              ["hashrate", "Hashrate"],
+              ["hashrate_unit", "Hashrate unit"],
+              ["min_amount", "Minimum amount"],
+              ["max_amount", "Maximum amount"],
+              ["roi_percent", "Advertised ROI (%)"],
+              ["duration_days", "Duration (days)"],
+            ].map(([key, label]) => (
+              <label className="block space-y-1" key={key}>
+                <span className="text-sm ref-muted">{label}</span>
+                <input
+                  className="ref-input w-full"
+                  type={
+                    [
+                      "min_amount",
+                      "max_amount",
+                      "roi_percent",
+                      "duration_days",
+                      "hashrate",
+                    ].includes(key)
+                      ? "number"
+                      : "text"
+                  }
+                  step="any"
+                  required={[
+                    "name",
+                    "coin_symbol",
+                    "currency",
+                    "min_amount",
+                    "max_amount",
+                    "duration_days",
+                  ].includes(key)}
+                  value={poolForm[key as keyof typeof emptyPoolForm]}
+                  onChange={(e) =>
+                    setPoolForm((old) => ({
+                      ...old,
+                      [key]: e.target.value,
+                    }))
+                  }
+                />
+              </label>
+            ))}
+            <label className="block space-y-1">
+              <span className="text-sm ref-muted">Mining cycle</span>
+              <select
+                className="ref-input w-full"
+                value={poolForm.cycle_type}
+                onChange={(e) =>
+                  setPoolForm((old) => ({
+                    ...old,
+                    cycle_type: e.target.value,
+                  }))
+                }
+              >
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </select>
+            </label>
+
+            <label className="md:col-span-2 block space-y-1">
+              <span className="text-sm ref-muted">Pool description</span>
+              <textarea
+                className="ref-input w-full"
+                value={poolForm.description}
+                onChange={(e) =>
+                  setPoolForm((old) => ({
+                    ...old,
+                    description: e.target.value,
+                  }))
+                }
+              />
+            </label>
+
+            <div className="flex gap-2 md:col-span-2">
+              <button className="ref-submit" disabled={saving}>
+                {saving
+                  ? "Saving..."
+                  : editingPool
+                    ? "Update pool"
+                    : "Create pool"}
+              </button>
+              {editingPool && (
+                <button
+                  type="button"
+                  className="ref-dark-button"
+                  onClick={() => {
+                    setEditingPool(null);
+                    setPoolForm({ ...emptyPoolForm });
+                  }}
+                >
+                  Cancel edit
+                </button>
+              )}
+            </div>
+          </form>
+
+          <div className="space-y-2">
+            {pools.map((pool) => (
+              <div
+                key={pool.id}
+                className="ref-product flex flex-wrap justify-between gap-3"
+              >
+                <div>
+                  <strong>
+                    {pool.name} ({pool.coin_symbol})
+                  </strong>
+                  <p className="ref-muted text-sm">
+                    Min {money(pool.min_amount)} · Max {money(pool.max_amount)}
+                    {" · "}
+                    {pool.duration_days} days · {pool.cycle_type}
+                  </p>
+                  <span
+                    className={
+                      Number(pool.is_active) ? "positive" : "ref-muted"
+                    }
+                  >
+                    {Number(pool.is_active) ? "Active" : "Inactive"}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    className="ref-dark-button"
+                    onClick={() => editPool(pool)}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    className="ref-dark-button"
+                    onClick={() => changePoolStatus(pool)}
+                  >
+                    {Number(pool.is_active) ? "Deactivate" : "Activate"}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === "Requests" && (
+        <div className="space-y-3">
+          {requests.map((request) => (
+            <article className="ref-product" key={request.id}>
+              <div className="flex flex-wrap justify-between gap-2">
+                <div>
+                  <strong>{request.user_name}</strong>
+                  <p className="ref-muted text-sm">{request.user_email}</p>
+                  <p>
+                    {request.pool_name} · {request.symbol}
+                  </p>
+                  <strong>{money(request.amount, request.currency)}</strong>
+                  <p className="ref-muted text-xs">
+                    {request.account_mode.toUpperCase()} · Request #{request.id}
+                  </p>
+                </div>
+                <span className="ref-status">
+                  {request.status.toUpperCase()}
+                </span>
+              </div>
+
+              {request.status === "pending" && (
+                <div className="flex gap-2 mt-3">
+                  <button
+                    className="ref-submit"
+                    onClick={() => reviewRequest(request, "approve")}
+                  >
+                    Approve
+                  </button>
+                  <button
+                    className="ref-dark-button"
+                    onClick={() => reviewRequest(request, "reject")}
+                  >
+                    Reject
+                  </button>
+                </div>
+              )}
+
+              {request.status === "approved" && (
+                <button
+                  className="ref-submit mt-3"
+                  onClick={() => fundRequest(request)}
+                >
+                  Fund mining balance and activate
+                </button>
+              )}
+            </article>
+          ))}
+          {!requests.length && (
+            <p className="ref-muted">No mining requests found.</p>
+          )}
+        </div>
+      )}
+
+      {tab === "Contracts" && (
+        <div className="space-y-3">
+          {contracts.map((contract) => (
+            <article className="ref-product" key={contract.id}>
+              <div className="flex flex-wrap justify-between gap-2">
+                <div>
+                  <strong>{contract.user_name}</strong>
+                  <p className="ref-muted text-sm">{contract.user_email}</p>
+                  <p>
+                    {contract.pool_name} · Contract #{contract.id}
+                  </p>
+                  <p>
+                    Principal:{" "}
+                    {money(contract.principal_amount, contract.currency)}
+                  </p>
+                  <p>
+                    Earnings: {money(contract.total_earned, contract.currency)}
+                  </p>
+                  <p className="ref-muted text-xs">
+                    Started: {contract.started_at}
+                  </p>
+                </div>
+                <span className="ref-status">
+                  {contract.status.toUpperCase()}
+                </span>
+              </div>
+              {contract.status === "active" && (
+                <button
+                  className="ref-dark-button mt-3"
+                  onClick={() => closeContract(contract)}
+                >
+                  Close contract
+                </button>
+              )}
+            </article>
+          ))}
+          {!contracts.length && (
+            <p className="ref-muted">No mining contracts found.</p>
+          )}
+        </div>
+      )}
+
+      {tab === "Earnings" && (
+        <div className="space-y-4">
+          <form onSubmit={addEarning} className="grid md:grid-cols-2 gap-3">
+            <label className="space-y-1">
+              <span className="text-sm ref-muted">Active contract</span>
+              <select
+                className="ref-input w-full"
+                required
+                value={earningForm.contract_id}
+                onChange={(e) =>
+                  setEarningForm((old) => ({
+                    ...old,
+                    contract_id: e.target.value,
+                  }))
+                }
+              >
+                <option value="">Select contract</option>
+                {active.map((contract) => (
+                  <option key={contract.id} value={contract.id}>
+                    #{contract.id} · {contract.user_name} · {contract.pool_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="space-y-1">
+              <span className="text-sm ref-muted">Earning amount</span>
+              <input
+                className="ref-input w-full"
+                type="number"
+                min="0.00000001"
+                step="0.00000001"
+                required
+                value={earningForm.amount}
+                onChange={(e) =>
+                  setEarningForm((old) => ({ ...old, amount: e.target.value }))
+                }
+              />
+            </label>
+
+            <label className="space-y-1">
+              <span className="text-sm ref-muted">Earning date</span>
+              <input
+                className="ref-input w-full"
+                type="date"
+                required
+                value={earningForm.earning_date}
+                onChange={(e) =>
+                  setEarningForm((old) => ({
+                    ...old,
+                    earning_date: e.target.value,
+                  }))
+                }
+              />
+            </label>
+
+            <label className="space-y-1">
+              <span className="text-sm ref-muted">Description</span>
+              <input
+                className="ref-input w-full"
+                value={earningForm.description}
+                onChange={(e) =>
+                  setEarningForm((old) => ({
+                    ...old,
+                    description: e.target.value,
+                  }))
+                }
+                placeholder="Verified mining earnings"
+              />
+            </label>
+
+            <button className="ref-submit md:col-span-2" disabled={saving}>
+              {saving ? "Recording..." : "Record mining earnings"}
+            </button>
+          </form>
+
+          <h3 className="font-semibold">Earnings history</h3>
+          {earnings.map((earning) => (
+            <div
+              className="ref-product flex justify-between gap-3"
+              key={earning.id}
+            >
+              <div>
+                <strong>{earning.user_name}</strong>
+                <p className="ref-muted text-sm">
+                  {earning.pool_name} · {earning.earning_date}
+                </p>
+                <p className="ref-muted text-xs">{earning.reference}</p>
+              </div>
+              <strong>{money(earning.amount, earning.currency)}</strong>
+            </div>
+          ))}
+          {!earnings.length && (
+            <p className="ref-muted">No earnings recorded yet.</p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function AdminPreview() {
   const [tab, setTab] = useState("Users"),
     [filter, setFilter] = useState("All"),
@@ -4499,6 +5296,18 @@ export default function AdminPreview() {
       ) : tab === "Wallets" ? (
         <section className="ref-panel ref-full admin-ref-panel">
           <AdminWalletsPanel />
+        </section>
+      ) : tab === "Investments" ? (
+        <section className="ref-panel ref-full admin-ref-panel">
+          <AdminInvestmentsPanel />
+        </section>
+      ) : tab === "Minings" ? (
+        <section className="ref-panel ref-full admin-ref-panel">
+          <AdminMiningManager />
+        </section>
+      ) : tab === "Real Estate" ? (
+        <section className="ref-panel ref-full admin-ref-panel">
+          <AdminEstatePanel />
         </section>
       ) : (
         <section className="ref-panel ref-full admin-ref-panel">

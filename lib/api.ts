@@ -69,9 +69,28 @@ export async function getApi<T>(
       );
     }
     let body: any;
+
     try {
-      body = await response.json();
-    } catch {
+      const rawResponse = await response.text();
+
+      console.log("API HTTP STATUS:", response.status);
+      console.log("API RAW RESPONSE:", rawResponse);
+
+      try {
+        body = JSON.parse(rawResponse);
+      } catch {
+        console.error("PHP returned invalid JSON:", rawResponse);
+
+        throw new ApiError(
+          response.status,
+          "No network connection. Please check your internet and try again.",
+        );
+      }
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+
+      console.error("API response parsing error:", error);
+
       throw new ApiError(
         response.status,
         "No network connection. Please check your internet and try again.",

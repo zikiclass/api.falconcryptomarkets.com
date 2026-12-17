@@ -8,6 +8,7 @@ import Swal from "sweetalert2";
 import {
   Search,
   ChevronDown,
+  Eye,
   EyeOff,
   Plus,
   ArrowRight,
@@ -24,6 +25,7 @@ import {
   TrendingDown,
   Building2,
   ChartNoAxesCombined,
+  MapPin,
   X,
 } from "lucide-react";
 
@@ -35,7 +37,7 @@ import markets from "../lib/reference-markets.json";
 import rawTables from "../lib/reference-tables.json";
 import experts from "../lib/reference-experts.json";
 import { projects, plans, signals, pools } from "../lib/reference-products";
-
+import Mining from "./Mining";
 type NotificationType = "success" | "error" | "warning" | "info";
 
 const notify = (type: NotificationType, message: string) => {
@@ -2921,72 +2923,7 @@ function Subscriptions({ signal = false }: { signal?: boolean }) {
     </section>
   );
 }
-function Mining() {
-  const [tab, setTab] = useState("Pools");
-  return (
-    <section className="ref-panel ref-full">
-      <div className="ref-summary-grid ref-inside">
-        <div className="ref-summary-card">
-          <span>
-            YOUR TOTAL MININGS <EyeOff size={14} />
-          </span>
-          <strong>$0.00</strong>
-          <small>~0 TOTAL MININGS</small>
-          <button className="ref-dark-button" disabled>
-            <Calculator size={15} /> CALCULATE ROI
-          </button>
-        </div>
-        <div className="ref-summary-card ref-mining-metrics">
-          {[
-            ["CYCLE", "DAILY"],
-            ["TOTAL HASHRATE", "18,036,473 GH/s"],
-            ["ACTIVE MININGS", "0"],
-            ["CLOSED MININGS", "0"],
-          ].map(([a, b]) => (
-            <div key={a}>
-              <span>{a}</span>
-              <strong>{b}</strong>
-            </div>
-          ))}
-        </div>
-      </div>
-      <Tabs
-        items={["Pools", "Your history", "How it works"]}
-        value={tab}
-        onChange={setTab}
-      />
-      <TabBody kind={tab}>
-        <div className="ref-subheading">
-          <strong>Pools</strong>
-          <Action>
-            <Plus size={15} /> Add pool
-          </Action>
-        </div>
-        <div className="ref-products">
-          <article className="ref-product">
-            <header>
-              <span>
-                <Icon symbol="BTC" /> BTC POOL
-              </span>
-              <button disabled>Edit</button>
-            </header>
-            <h3>BitMiner</h3>
-            <p className="positive">100% ROI</p>
-            <p>
-              1 BTC <span className="ref-muted">(MINIMUM)</span>
-            </p>
-            <p>
-              10 BTC <span className="ref-muted">(MAXIMUM)</span>
-            </p>
-            <button className="ref-submit" disabled>
-              CHOOSE THIS POOL
-            </button>
-          </article>
-        </div>
-      </TabBody>
-    </section>
-  );
-}
+
 function Stake() {
   const [tab, setTab] = useState("Pools");
   return (
@@ -3042,80 +2979,475 @@ function Stake() {
     </section>
   );
 }
+
+type EstateProject = {
+  id: number;
+  name: string;
+  description: string;
+  image?: string;
+  location?: string;
+  currency: string;
+  min_amount: string;
+  roi_percent: string;
+  strategy?: string;
+  duration_months?: number;
+  status: "open" | "closed";
+};
+
+type EstateOrder = {
+  id: number;
+  project_id: number | null;
+  project_name: string | null;
+  project_image?: string;
+  asset_name: string;
+  total_amount: string;
+  currency: string;
+  status: string;
+  admin_note?: string;
+  created_at: string;
+};
+
+type EstateInvestment = {
+  id: number;
+  asset_name: string;
+  description?: string;
+  quantity: string;
+  purchase_price: string;
+  current_price: string;
+  currency: string;
+  property_location?: string;
+  property_image?: string;
+  invested_amount: number;
+  market_value: number;
+  profit_loss: number;
+  status: string;
+  created_at: string;
+};
+
+type EstateData = {
+  projects: EstateProject[];
+  orders: EstateOrder[];
+  investments: EstateInvestment[];
+  summary: {
+    positions: number;
+    by_currency: Record<
+      string,
+      {
+        invested: number;
+        value: number;
+        profit_loss: number;
+      }
+    >;
+  };
+};
+
+type EstateApiResponse = {
+  data?: EstateData;
+  projects?: EstateProject[];
+  orders?: EstateOrder[];
+  investments?: EstateInvestment[];
+  summary?: EstateData["summary"];
+  message?: string;
+};
+
 function Estate() {
-  const [tab, setTab] = useState("Open"),
-    [selected, setSelected] = useState<number | null>(null);
+  const [tab, setTab] = useState("Open");
+  const [selected, setSelected] = useState<EstateProject | null>(null);
+  const [investing, setInvesting] = useState<EstateProject | null>(null);
+  const [amount, setAmount] = useState("");
+  const [notes, setNotes] = useState("");
+  const [data, setData] = useState<EstateData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [showPortfolio, setShowPortfolio] = useState(true);
+
   const { mode } = useSandbox();
+
+  const money = (value: number | string, currency = "USD") => {
+    const number = Number(value || 0);
+
+    try {
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency,
+        maximumFractionDigits: 2,
+      }).format(number);
+    } catch {
+      return `${currency} ${number.toFixed(2)}`;
+    }
+  };
+
+  const loadEstate = async () => {
+    try {
+      const response = await getApi<EstateApiResponse>("user_estate_projects", {
+        mode,
+      });
+
+      const result = (response.data ?? response) as EstateData;
+
+      setData({
+        projects: result.projects ?? [],
+        orders: result.orders ?? [],
+        investments: result.investments ?? [],
+        summary: result.summary ?? {
+          positions: 0,
+          by_currency: {},
+        },
+      });
+    } catch (error: unknown) {
+      notify(
+        "error",
+        error instanceof Error
+          ? error.message
+          : "Unable to load investment projects.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    setLoading(true);
+    loadEstate();
+  }, [mode]);
+
+  const submitInvestment = async () => {
+    if (!investing) return;
+
+    const value = Number(amount);
+
+    if (!Number.isFinite(value) || value <= 0) {
+      notify("error", "Enter a valid investment amount.");
+      return;
+    }
+
+    if (value < Number(investing.min_amount)) {
+      notify(
+        "error",
+        `Minimum investment is ${money(
+          investing.min_amount,
+          investing.currency,
+        )}.`,
+      );
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+
+      const response = (await postApi("user_estate_order", {
+        project_id: investing.id,
+        amount,
+        mode,
+        notes,
+      })) as EstateApiResponse;
+
+      notify("success", response.message || "Investment request submitted.");
+
+      setInvesting(null);
+      setAmount("");
+      setNotes("");
+      setTab("Your investments");
+
+      await loadEstate();
+    } catch (error: any) {
+      notify("error", error?.message || "Unable to submit investment request.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const orders = data?.orders ?? [];
+  const holdings = data?.investments ?? [];
+
+  const closedProjects = orders.filter((order) =>
+    ["rejected", "cancelled", "completed", "closed"].includes(
+      order.status.toLowerCase(),
+    ),
+  );
+
+  const openProjects = data?.projects ?? [];
+
+  const statusClass = (status: string) => `ref-status ${status.toLowerCase()}`;
+
+  if (loading) {
+    return (
+      <section className="ref-panel ref-full">
+        <div className="estate-skeleton" />
+        <div className="estate-skeleton" />
+        <div className="estate-skeleton" />
+      </section>
+    );
+  }
+
+  if (!data) {
+    return (
+      <section className="ref-panel ref-full">
+        <p className="ref-empty">Unable to load your estate portfolio.</p>
+        <button className="ref-blue" onClick={loadEstate}>
+          Retry
+        </button>
+      </section>
+    );
+  }
+
   return (
-    <section className="ref-panel ref-full">
+    <section className="ref-panel ref-full estate-page">
       <div className="ref-top-metric">
         <span>
-          Total portfolio value <EyeOff size={14} />
+          Total portfolio value
+          <button
+            type="button"
+            className="portfolio-visibility-toggle"
+            onClick={() => setShowPortfolio((value) => !value)}
+            aria-label={showPortfolio ? "Hide portfolio" : "Show portfolio"}
+          >
+            {showPortfolio ? <Eye size={14} /> : <EyeOff size={14} />}
+          </button>
         </span>
-        <strong>{mode === "real" ? "$81,450" : "$0"}</strong>
-        <button className="ref-quiet" disabled>
-          ▱ &nbsp; Withdraw
-        </button>
+
+        {Object.entries(data.summary.by_currency).length === 0 ? (
+          <strong>{money(0)}</strong>
+        ) : (
+          <div className="estate-currency-values">
+            {Object.entries(data.summary.by_currency).map(
+              ([currency, totals]) => (
+                <strong key={currency}>
+                  {showPortfolio ? money(totals.value, currency) : "••••••••"}
+                  <small>{currency}</small>
+                </strong>
+              ),
+            )}
+          </div>
+        )}
+
+        <small>{data.summary.positions} active investments</small>
       </div>
+
+      <div className="estate-summary-grid">
+        {Object.entries(data.summary.by_currency).map(([currency, totals]) => (
+          <article key={currency} className="ref-summary-card">
+            <span>INVESTED ({currency})</span>
+            <strong>{money(totals.invested, currency)}</strong>
+            <small>Current portfolio investment</small>
+          </article>
+        ))}
+      </div>
+
       <Tabs
         items={["Open", "Closed", "Your investments", "How it works"]}
         value={tab}
         onChange={setTab}
       />
-      {tab === "How it works" ? (
-        <div className="ref-info">
-          <h3>How it works</h3>
-          <p>Explore projects and their details.</p>
-        </div>
-      ) : tab !== "Open" ? (
-        <p className="ref-empty">No {tab.toLowerCase()} projects found.</p>
-      ) : (
+
+      {tab === "Open" && (
         <>
           <div className="ref-subheading">
-            <strong>Open projects</strong>
+            <strong>Available investment projects</strong>
+            <span className="ref-muted">{openProjects.length} projects</span>
           </div>
-          <div className="ref-products">
-            {projects.map((p, i) => (
-              <article className="ref-project" key={p.name}>
-                <div className="ref-project-image">
-                  <img src={p.image} alt="" loading="lazy" />
-                  <button disabled>Edit</button>
-                </div>
-                <div className="ref-project-body">
-                  <strong>{p.name}</strong>
-                  <p>{p.description}</p>
-                  <div className="ref-project-stats">
-                    {[
-                      ["Minimum", p.min],
-                      ["ROI", p.roi],
-                      ["Strategy", p.strategy],
-                    ].map(([a, b]) => (
-                      <div key={a}>
-                        <span>{a}</span>
-                        <strong>{b}</strong>
+
+          {!openProjects.length ? (
+            <p className="ref-empty">
+              There are currently no open investment projects.
+            </p>
+          ) : (
+            <div className="ref-products">
+              {openProjects.map((project) => (
+                <article className="ref-project" key={project.id}>
+                  <div className="ref-project-image">
+                    {project.image ? (
+                      <img
+                        src={project.image}
+                        alt={project.name}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="estate-image-placeholder">
+                        <Building2 size={38} />
                       </div>
-                    ))}
+                    )}
+                    <span className="estate-open-label">OPEN</span>
                   </div>
-                  <div className="ref-two-buttons">
-                    <button onClick={() => setSelected(i)}>View project</button>
-                    <button className="ref-blue static-action" disabled>
-                      Invest now
-                    </button>
+
+                  <div className="ref-project-body">
+                    <strong>{project.name}</strong>
+
+                    {project.location && (
+                      <p className="estate-location">
+                        <MapPin size={13} />
+                        {project.location}
+                      </p>
+                    )}
+
+                    <p>{project.description}</p>
+
+                    <div className="ref-project-stats">
+                      <div>
+                        <span>Minimum</span>
+                        <strong>
+                          {money(project.min_amount, project.currency)}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <span>Stated ROI</span>
+                        <strong>
+                          {Number(project.roi_percent).toFixed(2)}%
+                        </strong>
+                      </div>
+
+                      <div>
+                        <span>Strategy</span>
+                        <strong>{project.strategy || "—"}</strong>
+                      </div>
+                    </div>
+
+                    <div className="ref-two-buttons">
+                      <button
+                        type="button"
+                        onClick={() => setSelected(project)}
+                      >
+                        View project
+                      </button>
+
+                      <button
+                        type="button"
+                        className="ref-blue"
+                        onClick={() => {
+                          setInvesting(project);
+                          setAmount(project.min_amount);
+                        }}
+                      >
+                        Invest now
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
-          </div>
+                </article>
+              ))}
+            </div>
+          )}
         </>
       )}
-      {selected !== null && (
+
+      {tab === "Closed" && (
+        <div className="estate-history">
+          <h3>Closed requests</h3>
+
+          {!closedProjects.length ? (
+            <p className="ref-empty">
+              No closed or rejected investment requests found.
+            </p>
+          ) : (
+            closedProjects.map((order) => (
+              <article className="estate-history-row" key={order.id}>
+                <div>
+                  <strong>{order.project_name || order.asset_name}</strong>
+                  <small>{order.created_at}</small>
+                </div>
+
+                <strong>{money(order.total_amount, order.currency)}</strong>
+
+                <span className={statusClass(order.status)}>
+                  {order.status}
+                </span>
+              </article>
+            ))
+          )}
+        </div>
+      )}
+
+      {tab === "Your investments" && (
+        <div className="estate-history">
+          <h3>Your investment activity</h3>
+
+          {!orders.length && !holdings.length ? (
+            <p className="ref-empty">
+              You have not made any investment requests yet.
+            </p>
+          ) : (
+            <>
+              {orders.map((order) => (
+                <article
+                  className="estate-history-row"
+                  key={`order-${order.id}`}
+                >
+                  <div>
+                    <strong>{order.project_name || order.asset_name}</strong>
+                    <small>
+                      Request #{order.id} · {order.created_at}
+                    </small>
+                    {order.admin_note && (
+                      <small>Admin note: {order.admin_note}</small>
+                    )}
+                  </div>
+
+                  <strong>{money(order.total_amount, order.currency)}</strong>
+
+                  <span className={statusClass(order.status)}>
+                    {order.status}
+                  </span>
+                </article>
+              ))}
+
+              {holdings.map((investment) => (
+                <article
+                  className="estate-history-row"
+                  key={`holding-${investment.id}`}
+                >
+                  <div>
+                    <strong>{investment.asset_name}</strong>
+                    <small>
+                      {investment.property_location || "Investment holding"}
+                    </small>
+                    <small>Purchased {investment.created_at}</small>
+                  </div>
+
+                  <strong>
+                    {money(investment.market_value, investment.currency)}
+                  </strong>
+
+                  <span className={statusClass(investment.status)}>
+                    {investment.status}
+                  </span>
+                </article>
+              ))}
+            </>
+          )}
+        </div>
+      )}
+
+      {tab === "How it works" && (
+        <div className="ref-info">
+          <h3>How estate investing works</h3>
+          <ol>
+            <li>Browse the available investment projects.</li>
+            <li>Open a project to review its information and terms.</li>
+            <li>Choose your investment amount and submit a request.</li>
+            <li>Your request is reviewed by the administrator.</li>
+            <li>
+              Once approved and processed, your investment appears in your
+              portfolio.
+            </li>
+            <li>
+              Track your investment value and any recorded profit or loss.
+            </li>
+          </ol>
+          <p>
+            ROI figures are project terms, not guaranteed returns. Investment
+            values can change and losses are possible.
+          </p>
+        </div>
+      )}
+
+      {selected && (
         <div className="ref-modal-backdrop" onClick={() => setSelected(null)}>
           <article
-            className="ref-detail-modal"
+            className="ref-detail-modal estate-detail-modal"
             role="dialog"
             aria-modal="true"
-            aria-label="Project details"
-            onClick={(e) => e.stopPropagation()}
+            aria-label="Investment project details"
+            onClick={(event) => event.stopPropagation()}
           >
             <button
               className="ref-modal-close"
@@ -3124,25 +3456,116 @@ function Estate() {
             >
               ×
             </button>
-            <img src={projects[selected].image} alt="" />
-            <h2>{projects[selected].name}</h2>
-            <p>{projects[selected].description}</p>
+
+            {selected.image && <img src={selected.image} alt={selected.name} />}
+
+            <h2>{selected.name}</h2>
+            <p>{selected.description}</p>
+
+            {selected.location && (
+              <p>
+                <MapPin size={14} /> {selected.location}
+              </p>
+            )}
+
             <StatRows
               rows={[
-                ["Minimum", projects[selected].min],
-                ["ROI", projects[selected].roi],
-                ["Strategy", projects[selected].strategy],
+                ["Minimum", money(selected.min_amount, selected.currency)],
+                ["Stated ROI", `${selected.roi_percent}%`],
+                ["Strategy", selected.strategy || "—"],
+                [
+                  "Duration",
+                  selected.duration_months
+                    ? `${selected.duration_months} months`
+                    : "Not specified",
+                ],
               ]}
             />
-            <button className="ref-blue ref-wide" disabled>
-              Invest now
+
+            <button
+              className="ref-blue ref-wide"
+              onClick={() => {
+                setInvesting(selected);
+                setAmount(selected.min_amount);
+                setSelected(null);
+              }}
+            >
+              Invest in this project
             </button>
+          </article>
+        </div>
+      )}
+
+      {investing && (
+        <div
+          className="ref-modal-backdrop"
+          onClick={() => !submitting && setInvesting(null)}
+        >
+          <article
+            className="ref-detail-modal estate-invest-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Submit investment request"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              className="ref-modal-close"
+              disabled={submitting}
+              onClick={() => setInvesting(null)}
+              aria-label="Close investment form"
+            >
+              ×
+            </button>
+
+            <h2>Invest in {investing.name}</h2>
+
+            <p>
+              Minimum investment:{" "}
+              <strong>{money(investing.min_amount, investing.currency)}</strong>
+            </p>
+
+            <label>Investment amount ({investing.currency})</label>
+            <input
+              type="number"
+              min={investing.min_amount}
+              step="0.01"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+              placeholder="Enter investment amount"
+            />
+
+            <label>Additional information (optional)</label>
+            <textarea
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              placeholder="Add a note about your investment"
+              rows={3}
+            />
+
+            <div className="estate-order-total">
+              <span>Requested investment</span>
+              <strong>{money(amount || 0, investing.currency)}</strong>
+            </div>
+
+            <button
+              className="ref-blue ref-wide"
+              disabled={submitting}
+              onClick={submitInvestment}
+            >
+              {submitting ? "SUBMITTING..." : "SUBMIT INVESTMENT REQUEST"}
+            </button>
+
+            <p className="ref-muted">
+              This submits a request for review. Your account is not charged by
+              this request.
+            </p>
           </article>
         </div>
       )}
     </section>
   );
 }
+
 function CopyTrading() {
   const [tab, setTab] = useState("Top experts"),
     [search, setSearch] = useState(""),
@@ -3358,10 +3781,58 @@ const money = (value: number, currency = "USD") =>
     maximumFractionDigits: 2,
   }).format(Number(value || 0));
 
+type StockOption = {
+  name: string;
+  symbol: string;
+};
+
+const STOCK_OPTIONS: StockOption[] = [
+  { name: "Apple Inc.", symbol: "AAPL" },
+  { name: "Microsoft Corporation", symbol: "MSFT" },
+  { name: "NVIDIA Corporation", symbol: "NVDA" },
+  { name: "Amazon.com Inc.", symbol: "AMZN" },
+  { name: "Alphabet Inc. (Google)", symbol: "GOOGL" },
+  { name: "Meta Platforms Inc.", symbol: "META" },
+  { name: "Tesla Inc.", symbol: "TSLA" },
+  { name: "Netflix Inc.", symbol: "NFLX" },
+  { name: "Advanced Micro Devices", symbol: "AMD" },
+  { name: "Intel Corporation", symbol: "INTC" },
+  { name: "Berkshire Hathaway", symbol: "BRK.B" },
+  { name: "JPMorgan Chase", symbol: "JPM" },
+  { name: "Visa Inc.", symbol: "V" },
+  { name: "Mastercard Inc.", symbol: "MA" },
+  { name: "Coca-Cola Company", symbol: "KO" },
+  { name: "PepsiCo Inc.", symbol: "PEP" },
+  { name: "Walmart Inc.", symbol: "WMT" },
+  { name: "Oracle Corporation", symbol: "ORCL" },
+  { name: "Salesforce Inc.", symbol: "CRM" },
+  { name: "Adobe Inc.", symbol: "ADBE" },
+  { name: "Shopify Inc.", symbol: "SHOP" },
+  { name: "Palantir Technologies", symbol: "PLTR" },
+  { name: "Alibaba Group", symbol: "BABA" },
+  { name: "Taiwan Semiconductor", symbol: "TSM" },
+];
+type PropertyOption = {
+  name: string;
+  location: string;
+};
+
+const PROPERTY_OPTIONS = [
+  "Luxury Apartment",
+  "Residential Duplex",
+  "Commercial Office Space",
+  "Shopping Mall Unit",
+  "Land Property",
+  "Detached House",
+  "Semi-Detached House",
+  "Luxury Villa",
+  "Studio Apartment",
+  "Residential Land",
+];
 function Investing() {
   const [tab, setTab] = useState("Stocks");
   const { mode } = useSandbox();
-
+  const [showPortfolioValue, setShowPortfolioValue] = useState(false);
   const [data, setData] = useState<InvestingData>(emptyData);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -3370,6 +3841,18 @@ function Investing() {
   const [submitting, setSubmitting] = useState(false);
 
   const [showOrders, setShowOrders] = useState(false);
+
+  const pendingOrders = data.orders.filter(
+    (order) => order.status?.toLowerCase() === "pending",
+  );
+
+  const approvedOrders = data.orders.filter(
+    (order) => order.status?.toLowerCase() === "approved",
+  );
+
+  const rejectedOrders = data.orders.filter(
+    (order) => order.status?.toLowerCase() === "rejected",
+  );
 
   const [form, setForm] = useState({
     asset_name: "",
@@ -3537,50 +4020,33 @@ function Investing() {
         <div className="investing-overview-top">
           <div>
             <span className="investing-overview-label">
-              Portfolio value <EyeOff size={14} />
+              Portfolio value
+              <button
+                type="button"
+                className="portfolio-visibility-toggle"
+                onClick={() => setShowPortfolioValue((prev) => !prev)}
+                aria-label={
+                  showPortfolioValue
+                    ? "Hide portfolio value"
+                    : "Show portfolio value"
+                }
+                title={showPortfolioValue ? "Hide balance" : "Show balance"}
+              >
+                {showPortfolioValue ? <Eye size={16} /> : <EyeOff size={16} />}
+              </button>
             </span>
 
             <h2>
-              {loading ? "Loading..." : money(data.summary.portfolio_value)}
+              {loading
+                ? "Loading..."
+                : showPortfolioValue
+                  ? money(data.summary.portfolio_value)
+                  : "••••••"}
             </h2>
 
             <span className="investing-mode-label">
               {mode === "real" ? "Real account" : "Demo account"}
             </span>
-          </div>
-
-          <div className="investing-overview-icon">
-            {tab === "Stocks" ? (
-              <ChartNoAxesCombined size={25} />
-            ) : (
-              <Building2 size={25} />
-            )}
-          </div>
-        </div>
-
-        <div className="investing-stat-grid">
-          <div className="investing-stat">
-            <span>Total invested</span>
-            <strong>{money(data.summary.total_invested)}</strong>
-          </div>
-
-          <div className="investing-stat">
-            <span>Profit / Loss</span>
-
-            <strong
-              className={
-                data.summary.profit_loss >= 0
-                  ? "investing-positive"
-                  : "investing-negative"
-              }
-            >
-              {money(data.summary.profit_loss)}
-            </strong>
-          </div>
-
-          <div className="investing-stat">
-            <span>Positions</span>
-            <strong>{data.summary.positions}</strong>
           </div>
         </div>
       </div>
@@ -3707,7 +4173,99 @@ function Investing() {
         </div>
       )}
 
-      {/* Order history */}
+      {/* Pending investment requests */}
+      <div className="investing-orders-section">
+        <div className="investing-section-heading">
+          <div>
+            <h3>
+              Pending Investment Orders
+              <span className="investing-count">{pendingOrders.length}</span>
+            </h3>
+            <p>Purchase requests waiting for administrator approval.</p>
+          </div>
+        </div>
+
+        {pendingOrders.length === 0 ? (
+          <div className="investing-empty">
+            <Clock size={26} />
+            <h3>No pending investment requests</h3>
+            <p>
+              When you submit a purchase request, it will appear here until it
+              has been reviewed.
+            </p>
+          </div>
+        ) : (
+          <div className="investing-table-wrap">
+            <table className="investing-table">
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Investment</th>
+                  <th>Quantity</th>
+                  <th>Price per unit</th>
+                  <th>Total amount</th>
+                  <th>Date submitted</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {pendingOrders.map((order) => (
+                  <tr key={order.id}>
+                    <td>#{order.id}</td>
+
+                    <td>
+                      <div className="investing-asset">
+                        <div className="investing-asset-icon">
+                          {order.asset_type === "stock" ? (
+                            <TrendingUp size={17} />
+                          ) : (
+                            <Building2 size={17} />
+                          )}
+                        </div>
+
+                        <div>
+                          <strong>{order.asset_name}</strong>
+                          <small>
+                            {order.asset_type === "stock"
+                              ? order.symbol
+                              : "Real Estate"}
+                          </small>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td>{Number(order.quantity).toLocaleString()}</td>
+
+                    <td>{money(order.requested_price, order.currency)}</td>
+
+                    <td>
+                      <strong>
+                        {money(order.total_amount, order.currency)}
+                      </strong>
+                    </td>
+
+                    <td>
+                      {order.created_at
+                        ? new Date(order.created_at).toLocaleDateString()
+                        : "—"}
+                    </td>
+
+                    <td>
+                      <span className="investing-order-status pending">
+                        <Clock size={12} />
+                        Pending
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* All investment order history */}
       <div className="investing-orders-section">
         <button
           type="button"
@@ -3716,7 +4274,7 @@ function Investing() {
         >
           <span>
             <Clock size={17} />
-            Investment order history
+            Investment Order History
             <span className="investing-count">{data.orders.length}</span>
           </span>
 
@@ -3732,17 +4290,21 @@ function Investing() {
                 <div className="investing-order-item" key={order.id}>
                   <div>
                     <strong>{order.asset_name}</strong>
+
                     <small>
+                      Order #{order.id} ·{" "}
                       {order.asset_type === "stock"
                         ? order.symbol
                         : "Real Estate"}
                       {" · "}
-                      {new Date(order.created_at).toLocaleDateString()}
+                      {order.created_at
+                        ? new Date(order.created_at).toLocaleDateString()
+                        : "Date unavailable"}
                     </small>
 
                     {order.admin_note && (
                       <small className="investing-admin-note">
-                        Admin: {order.admin_note}
+                        Admin note: {order.admin_note}
                       </small>
                     )}
                   </div>
@@ -3793,42 +4355,83 @@ function Investing() {
             </div>
 
             <form onSubmit={submitOrder}>
-              <label>
-                {tab === "Stocks" ? "Company / Stock name" : "Property name"}
+              {tab === "Stocks" ? (
+                <>
+                  <label>
+                    Company / Stock name
+                    <select
+                      value={form.asset_name}
+                      onChange={(e) => {
+                        const selected = STOCK_OPTIONS.find(
+                          (stock) => stock.name === e.target.value,
+                        );
 
-                <input
-                  type="text"
-                  placeholder={
-                    tab === "Stocks"
-                      ? "e.g. Apple Inc."
-                      : "e.g. Luxury Apartment"
-                  }
-                  value={form.asset_name}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      asset_name: e.target.value,
-                    }))
-                  }
-                  required
-                />
-              </label>
+                        setForm((prev) => ({
+                          ...prev,
+                          asset_name: selected?.name || "",
+                          symbol: selected?.symbol || "",
+                        }));
+                      }}
+                      required
+                    >
+                      <option value="">Select a company</option>
 
-              {tab === "Stocks" && (
+                      {STOCK_OPTIONS.map((stock) => (
+                        <option key={stock.symbol} value={stock.name}>
+                          {stock.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label>
+                    Stock symbol
+                    <select
+                      value={form.symbol}
+                      onChange={(e) => {
+                        const selected = STOCK_OPTIONS.find(
+                          (stock) => stock.symbol === e.target.value,
+                        );
+
+                        setForm((prev) => ({
+                          ...prev,
+                          symbol: selected?.symbol || "",
+                          asset_name: selected?.name || "",
+                        }));
+                      }}
+                      required
+                    >
+                      <option value="">Select stock symbol</option>
+
+                      {STOCK_OPTIONS.map((stock) => (
+                        <option key={stock.symbol} value={stock.symbol}>
+                          {stock.symbol}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              ) : (
                 <label>
-                  Stock symbol
-                  <input
-                    type="text"
-                    placeholder="e.g. AAPL"
-                    value={form.symbol}
+                  Property name
+                  <select
+                    value={form.asset_name}
                     onChange={(e) =>
                       setForm((prev) => ({
                         ...prev,
-                        symbol: e.target.value.toUpperCase(),
+                        asset_name: e.target.value,
                       }))
                     }
                     required
-                  />
+                  >
+                    <option value="">Select a property</option>
+
+                    {PROPERTY_OPTIONS.map((property) => (
+                      <option key={property} value={property}>
+                        {property}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               )}
 
@@ -3884,7 +4487,6 @@ function Investing() {
                   <option value="USD">USD ($)</option>
                   <option value="GBP">GBP (£)</option>
                   <option value="EUR">EUR (€)</option>
-                  <option value="NGN">NGN (₦)</option>
                 </select>
               </label>
 
