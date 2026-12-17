@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getApi, postApi, notify } from "../lib/api";
+import Swal from "sweetalert2";
 import {
   Plus,
   RefreshCw,
@@ -90,7 +91,7 @@ export function AdminEstatePanel() {
   const [form, setForm] = useState(emptyProject);
   const [reviewing, setReviewing] = useState<number | null>(null);
   const [adminNote, setAdminNote] = useState("");
-
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -118,6 +119,8 @@ export function AdminEstatePanel() {
   }, [load]);
 
   function startEdit(project?: Project) {
+    setImageFile(null);
+
     if (!project) {
       setForm(emptyProject);
     } else {
@@ -136,52 +139,116 @@ export function AdminEstatePanel() {
         status: project.status,
       });
     }
+
     setEditing(true);
   }
 
-  async function saveProject(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (
-      !form.name.trim() ||
-      !form.description.trim() ||
-      !form.location.trim()
-    ) {
-      notify("error", "Enter the property name, description and location.");
-      return;
+  async function saveProject(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    if (saving) return;
+
+    const payload = new FormData();
+
+    payload.append("id", String(form.id || ""));
+    payload.append("name", form.name.trim());
+    payload.append("description", form.description.trim());
+    payload.append("location", form.location.trim());
+    payload.append("image", form.image || "");
+    payload.append("currency", form.currency);
+    payload.append("min_amount", form.min_amount);
+    payload.append("target_amount", form.target_amount || "");
+    payload.append("roi_percent", form.roi_percent || "0");
+    payload.append("strategy", form.strategy || "");
+    payload.append("duration_months", form.duration_months || "");
+    payload.append("status", form.status);
+
+    if (imageFile) {
+      payload.append("image_file", imageFile);
     }
 
-    setSaving(true);
     try {
-      await postApi("admin_estate_project_save", {
-        ...form,
-        min_amount: Number(form.min_amount),
-        target_amount: form.target_amount ? Number(form.target_amount) : null,
-        roi_percent: Number(form.roi_percent),
-        duration_months: form.duration_months
-          ? Number(form.duration_months)
-          : null,
+      setSaving(true);
+
+      const response = (await postApi(
+        "admin_estate_project_save",
+        payload,
+      )) as { message?: string };
+
+      await Swal.fire({
+        title: "Success!",
+        text: response.message || "Property saved successfully.",
+        icon: "success",
+        confirmButtonColor: "#1688da",
       });
+
       setEditing(false);
-      setForm(emptyProject);
+      setImageFile(null);
+
       await load();
     } catch (error) {
-      console.error("Save property:", error);
+      await Swal.fire({
+        title: "Unable to Save Property",
+        text:
+          error instanceof Error
+            ? error.message
+            : "An unexpected error occurred.",
+        icon: "error",
+        confirmButtonColor: "#dc2626",
+      });
     } finally {
       setSaving(false);
     }
   }
-
   async function changeStatus(project: Project, status: Project["status"]) {
-    if (!window.confirm(`Change "${project.name}" to ${status}?`)) return;
+    const result = await Swal.fire({
+      title: "Confirm Status Change",
+      text: `Are you sure you want to change "${project.name}" to ${status}?`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, change status",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#1688da",
+      cancelButtonColor: "#6b7280",
+      reverseButtons: true,
+    });
+
+    if (!result.isConfirmed) return;
 
     try {
+      Swal.fire({
+        title: "Updating...",
+        text: "Please wait while the listing status is updated.",
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        didOpen: () => {
+          Swal.showLoading();
+        },
+      });
+
       await postApi("admin_estate_project_status", {
         project_id: project.id,
         status,
       });
+
       await load();
+
+      await Swal.fire({
+        title: "Status Updated!",
+        text: `"${project.name}" has been changed to ${status}.`,
+        icon: "success",
+        confirmButtonColor: "#1688da",
+      });
     } catch (error) {
-      console.error(error);
+      Swal.fire({
+        title: "Update Failed",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Unable to update listing status.",
+        icon: "error",
+        confirmButtonColor: "#dc2626",
+      });
     }
   }
 
@@ -204,8 +271,8 @@ export function AdminEstatePanel() {
     try {
       await postApi("admin_estate_order_review", {
         order_id: order.id,
-        decision,
-        admin_note: note,
+        decision: "approve",
+        admin_note: adminNote,
       });
       setAdminNote("");
       await load();
@@ -506,15 +573,30 @@ export function AdminEstatePanel() {
             </label>
 
             <label>
-              Property image URL
+              Property image
               <input
-                type="url"
-                placeholder="https://example.com/property.jpg"
-                value={form.image}
-                onChange={(e) => setForm({ ...form, image: e.target.value })}
-              />
-            </label>
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] || null;
 
+                  if (file && file.size > 5 * 1024 * 1024) {
+                    notify("error", "Image must not exceed 5MB.");
+                    e.target.value = "";
+                    setImageFile(null);
+                    return;
+                  }
+
+                  setImageFile(file);
+                }}
+              />
+              {imageFile && <small>Selected: {imageFile.name}</small>}
+              {!imageFile && form.image && (
+                <small>
+                  Current image is saved. Select another image to replace it.
+                </small>
+              )}
+            </label>
             <label>
               Location
               <input

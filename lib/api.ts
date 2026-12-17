@@ -109,15 +109,18 @@ export async function getApi<T>(
   }
 }
 
-export async function postApi<T>(
+export async function postApi<T = unknown>(
   action: string,
-  data: object = {},
+  data: object | FormData = {},
 ): Promise<T> {
   const id = ++sequence;
   pending(id, "start");
 
   try {
     const { csrf } = await getApi<{ csrf: string }>("csrf");
+
+    const isFormData =
+      typeof FormData !== "undefined" && data instanceof FormData;
 
     let response: Response;
 
@@ -126,10 +129,10 @@ export async function postApi<T>(
         method: "POST",
         credentials: "same-origin",
         headers: {
-          "Content-Type": "application/json",
           "X-CSRF-Token": csrf,
+          ...(isFormData ? {} : { "Content-Type": "application/json" }),
         },
-        body: JSON.stringify(data),
+        body: isFormData ? data : JSON.stringify(data),
       });
     } catch {
       throw new ApiError(0, "Cannot reach the PHP API. Check your connection.");
@@ -138,11 +141,24 @@ export async function postApi<T>(
     let body: any;
 
     try {
-      body = await response.json();
-    } catch {
+      const rawResponse = await response.text();
+
+      console.log(`API RESPONSE [${action}]:`, rawResponse);
+
+      try {
+        body = JSON.parse(rawResponse);
+      } catch {
+        throw new ApiError(
+          response.status,
+          "The PHP API did not return valid JSON.",
+        );
+      }
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+
       throw new ApiError(
         response.status,
-        "The PHP API did not return a valid JSON response.",
+        "Unable to read the PHP API response.",
       );
     }
 
@@ -156,14 +172,11 @@ export async function postApi<T>(
       throw new ApiError(response.status, errorMessage);
     }
 
-    // Also reject explicit application-level failures.
     if (body.success === false || body.status === "error") {
-      const errorMessage =
-        (typeof body.error === "string" && body.error.trim()) ||
-        (typeof body.message === "string" && body.message.trim()) ||
-        "The requested action could not be completed.";
-
-      throw new ApiError(response.status, errorMessage);
+      throw new ApiError(
+        response.status,
+        body.error || body.message || "The requested action failed.",
+      );
     }
 
     const message =
