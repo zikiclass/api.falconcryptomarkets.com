@@ -249,11 +249,15 @@ export default function RealHeader({
   }
   const go = (path: string) => {
     setProfile(false);
+    setAccount(false);
     setUpgrade(false);
+    setOpen(false);
+
     if (path === "settings") {
       window.dispatchEvent(new Event("settings:open"));
       return;
     }
+
     navigate("/" + path + "/");
   };
   const initials =
@@ -513,7 +517,14 @@ export default function RealHeader({
                   <small>Confirm your identity</small>
                 </span>
               </div>
-              <button onClick={() => go("settings")}>Verify now</button>
+              <button
+                onClick={() => {
+                  setProfile(false);
+                  window.dispatchEvent(new Event("verification:open"));
+                }}
+              >
+                Verify now
+              </button>
             </div>
             <div className="profile-label">Quick links</div>
             <div className="profile-links">

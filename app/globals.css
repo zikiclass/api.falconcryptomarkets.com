@@ -17150,3 +17150,1348 @@ button.drawer-primary:active {
     padding: 16px;
   }
 }
+/* Estate portfolio layout */
+.estate-portfolio {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  margin-top: 24px;
+  min-width: 0;
+}
+
+.estate-portfolio-heading,
+.estate-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.estate-portfolio-heading h3,
+.estate-section-heading h4 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary, inherit);
+}
+
+.estate-portfolio-heading p,
+.estate-section-heading p {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--text-muted, #8992a3);
+}
+
+.estate-count,
+.estate-section-heading > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color, rgba(140, 150, 170, 0.2));
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary, inherit);
+}
+
+.estate-portfolio-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.estate-section-heading {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color, rgba(140, 150, 170, 0.16));
+}
+
+/* Holding cards */
+.estate-holdings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.estate-holding-card {
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid var(--border-color, rgba(140, 150, 170, 0.2));
+  border-radius: 14px;
+  background: var(--card-background, rgba(140, 150, 170, 0.035));
+}
+
+.estate-holding-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.estate-holding-property {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.estate-holding-property img,
+.estate-holding-placeholder {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.estate-holding-placeholder {
+  display: grid;
+  place-items: center;
+  background: rgba(22, 136, 218, 0.1);
+  color: #1688da;
+}
+
+.estate-holding-property > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.estate-holding-property strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.estate-holding-property small {
+  color: var(--text-muted, #8992a3);
+  font-size: 11px;
+}
+
+.estate-holding-value {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 22px 0 17px;
+}
+
+.estate-holding-value span,
+.estate-holding-stats span {
+  color: var(--text-muted, #8992a3);
+  font-size: 11px;
+}
+
+.estate-holding-value strong {
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -0.5px;
+  overflow-wrap: anywhere;
+}
+
+.estate-holding-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid var(--border-color, rgba(140, 150, 170, 0.16));
+  border-bottom: 1px solid var(--border-color, rgba(140, 150, 170, 0.16));
+}
+
+.estate-holding-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.estate-holding-stats strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.estate-profit {
+  color: #16a36a !important;
+}
+
+.estate-loss {
+  color: #e05252 !important;
+}
+
+.estate-holding-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 13px;
+  color: var(--text-muted, #8992a3);
+  font-size: 10px;
+}
+
+/* Activity lists */
+.estate-activity-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-color, rgba(140, 150, 170, 0.18));
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.estate-activity-item {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  padding: 15px;
+  background: var(--card-background, transparent);
+}
+
+.estate-activity-item + .estate-activity-item {
+  border-top: 1px solid var(--border-color, rgba(140, 150, 170, 0.15));
+}
+
+.estate-activity-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(22, 136, 218, 0.1);
+  color: #1688da;
+}
+
+.estate-activity-details {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.estate-activity-details strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.estate-activity-details small {
+  color: var(--text-muted, #8992a3);
+  font-size: 11px;
+}
+
+.estate-activity-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  text-align: right;
+}
+
+.estate-activity-right > strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.estate-admin-note {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-left: 2px solid #1688da;
+  border-radius: 4px;
+  background: rgba(22, 136, 218, 0.06);
+  color: var(--text-muted, #8992a3);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+/* Empty states */
+.estate-portfolio-empty,
+.estate-compact-empty {
+  padding: 24px;
+  border: 1px dashed var(--border-color, rgba(140, 150, 170, 0.3));
+  border-radius: 12px;
+  text-align: center;
+  color: var(--text-muted, #8992a3);
+  font-size: 12px;
+}
+
+.estate-portfolio-empty strong {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--text-primary, inherit);
+  font-size: 14px;
+}
+
+.estate-portfolio-empty p {
+  max-width: 390px;
+  margin: 0 auto 15px;
+  line-height: 1.6;
+}
+
+.estate-portfolio-empty button {
+  padding: 9px 15px;
+  border: 0;
+  border-radius: 8px;
+  background: #1688da;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+/* Responsive */
+@media (max-width: 700px) {
+  .estate-holdings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .estate-portfolio {
+    gap: 23px;
+  }
+
+  .estate-portfolio-heading {
+    align-items: flex-start;
+  }
+
+  .estate-activity-item {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .estate-activity-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .estate-activity-right {
+    grid-column: 2;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+  }
+
+  .estate-holding-value strong {
+    font-size: 21px;
+  }
+}
+
+/* =========================================================
+   FALCON CRYPTO MARKETS — STAKING MODULE
+   Customer + Admin
+   ========================================================= */
+
+.stake-page,
+.admin-staking-manager {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: var(--text-primary, #f4f6fb);
+}
+
+.stake-page *,
+.admin-staking-manager * {
+  box-sizing: border-box;
+}
+
+/* Main panels */
+
+.stake-page .ref-panel,
+.admin-staking-manager .ref-panel {
+  width: 100%;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 16px;
+  background: var(--card-bg, #111827);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.stake-page h2,
+.stake-page h3,
+.admin-staking-manager h2,
+.admin-staking-manager h3 {
+  margin-top: 0;
+  color: var(--text-primary, #f4f6fb);
+}
+
+.stake-page h2,
+.admin-staking-manager h2 {
+  font-size: 21px;
+  font-weight: 750;
+}
+
+.stake-page h3,
+.admin-staking-manager h3 {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.stake-page .ref-muted,
+.admin-staking-manager .ref-muted {
+  color: var(--text-muted, #94a3b8);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Panel heading */
+
+.admin-staking-manager .ref-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.admin-staking-manager .ref-panel-heading p {
+  margin-bottom: 0;
+}
+
+/* Tabs */
+
+.stake-page .ref-tabs,
+.admin-staking-manager .ref-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  margin-top: 20px;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.stake-page .ref-tabs button,
+.admin-staking-manager .ref-tabs button {
+  flex: 0 0 auto;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 9px;
+  padding: 10px 16px;
+  background: rgba(148, 163, 184, 0.06);
+  color: var(--text-muted, #94a3b8);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.stake-page .ref-tabs button:hover,
+.admin-staking-manager .ref-tabs button:hover {
+  color: #fff;
+  border-color: #1688da;
+}
+
+.stake-page .ref-tabs button.active,
+.admin-staking-manager .ref-tabs button.active {
+  background: #1688da;
+  border-color: #1688da;
+  color: #fff;
+}
+
+/* Metrics */
+
+.stake-page .ref-three-metrics,
+.admin-staking-manager .ref-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.admin-staking-manager .ref-summary-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  border-radius: 13px;
+  background: rgba(148, 163, 184, 0.045);
+}
+
+.admin-staking-manager .ref-summary-card small {
+  color: var(--text-muted, #94a3b8);
+  font-size: 12px;
+}
+
+.admin-staking-manager .ref-summary-card strong {
+  font-size: 23px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+/* Customer staking pools */
+
+.stake-page .ref-products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.stake-page .ref-product {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 15px;
+  background: rgba(148, 163, 184, 0.035);
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.stake-page .ref-product:hover {
+  border-color: rgba(22, 136, 218, 0.6);
+  transform: translateY(-2px);
+}
+
+.stake-page .ref-product h3,
+.stake-page .ref-product strong {
+  color: var(--text-primary, #f4f6fb);
+}
+
+.stake-page .ref-product p {
+  margin: 5px 0;
+  color: var(--text-muted, #94a3b8);
+  font-size: 13px;
+}
+
+.stake-page .ref-product small {
+  color: var(--text-muted, #94a3b8);
+}
+
+.stake-page .ref-product .ref-three-metrics {
+  margin: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stake-page .ref-product .ref-three-metrics > div {
+  min-width: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.07);
+}
+
+.stake-page .ref-product .ref-three-metrics strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+/* Admin product/pool lists */
+
+.admin-staking-manager .ref-product-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-staking-manager .ref-product {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 17px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.035);
+}
+
+.admin-staking-manager .ref-product > div:first-child {
+  min-width: 0;
+}
+
+.admin-staking-manager .ref-product strong {
+  color: var(--text-primary, #f4f6fb);
+  font-size: 15px;
+}
+
+.admin-staking-manager .ref-product p {
+  margin: 6px 0;
+}
+
+/* Forms */
+
+.admin-staking-manager .ref-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.admin-staking-manager .ref-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.admin-staking-manager label,
+.stake-page label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text-primary, #e5e7eb);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.admin-staking-manager .ref-input,
+.stake-page .ref-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 11px 13px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 9px;
+  outline: none;
+  background: var(--input-bg, #0b1220);
+  color: var(--text-primary, #f4f6fb);
+  font-family: inherit;
+  font-size: 14px;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.admin-staking-manager textarea.ref-input,
+.stake-page textarea.ref-input {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.admin-staking-manager .ref-input:focus,
+.stake-page .ref-input:focus {
+  border-color: #1688da;
+  box-shadow: 0 0 0 3px rgba(22, 136, 218, 0.13);
+}
+
+.admin-staking-manager .ref-checkbox {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-staking-manager .ref-checkbox input {
+  width: 17px;
+  height: 17px;
+  accent-color: #1688da;
+}
+
+/* Buttons */
+
+.stake-page .ref-submit,
+.admin-staking-manager .ref-submit,
+.stake-page .ref-dark-button,
+.admin-staking-manager .ref-dark-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 10px 16px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.stake-page .ref-submit,
+.admin-staking-manager .ref-submit {
+  border: 1px solid #1688da;
+  background: #1688da;
+  color: #fff;
+}
+
+.stake-page .ref-submit:hover,
+.admin-staking-manager .ref-submit:hover {
+  background: #0873bd;
+  border-color: #0873bd;
+}
+
+.stake-page .ref-dark-button,
+.admin-staking-manager .ref-dark-button {
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--text-primary, #f4f6fb);
+}
+
+.stake-page .ref-dark-button:hover,
+.admin-staking-manager .ref-dark-button:hover {
+  background: rgba(148, 163, 184, 0.16);
+}
+
+.stake-page button:disabled,
+.admin-staking-manager button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.admin-staking-manager .ref-actions,
+.stake-page .ref-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+
+.admin-staking-manager .ref-subheading,
+.stake-page .ref-subheading {
+  margin-top: 26px;
+  margin-bottom: 15px;
+}
+
+/* Tables */
+
+.admin-staking-manager .ref-table-wrap,
+.stake-page .ref-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  border-radius: 12px;
+}
+
+.admin-staking-manager .ref-table,
+.stake-page .ref-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-staking-manager .ref-table th,
+.stake-page .ref-table th {
+  padding: 14px 13px;
+  background: rgba(148, 163, 184, 0.07);
+  color: var(--text-muted, #94a3b8);
+  font-size: 11px;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.admin-staking-manager .ref-table td,
+.stake-page .ref-table td {
+  padding: 14px 13px;
+  border-top: 1px solid rgba(148, 163, 184, 0.11);
+  color: var(--text-primary, #e5e7eb);
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+.admin-staking-manager .ref-table td strong,
+.stake-page .ref-table td strong {
+  display: block;
+}
+
+.admin-staking-manager .ref-table td small,
+.stake-page .ref-table td small {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-muted, #94a3b8);
+  font-size: 11px;
+}
+
+.admin-staking-manager .ref-table tbody tr:hover,
+.stake-page .ref-table tbody tr:hover {
+  background: rgba(148, 163, 184, 0.035);
+}
+
+/* Status badges */
+
+.admin-staking-manager .ref-status,
+.stake-page .ref-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  padding: 5px 9px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 20px;
+  background: rgba(148, 163, 184, 0.08);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 750;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.admin-staking-manager .ref-status.active,
+.stake-page .ref-status.active,
+.admin-staking-manager .ref-status.approved,
+.stake-page .ref-status.approved,
+.admin-staking-manager .ref-status.connected {
+  border-color: rgba(34, 197, 94, 0.25);
+  background: rgba(34, 197, 94, 0.12);
+  color: #4ade80;
+}
+
+.admin-staking-manager .ref-status.pending,
+.stake-page .ref-status.pending {
+  border-color: rgba(245, 158, 11, 0.25);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+}
+
+.admin-staking-manager .ref-status.rejected,
+.stake-page .ref-status.rejected,
+.admin-staking-manager .ref-status.inactive,
+.stake-page .ref-status.inactive {
+  border-color: rgba(239, 68, 68, 0.25);
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+}
+
+.admin-staking-manager .ref-status.closed,
+.stake-page .ref-status.closed {
+  border-color: rgba(22, 136, 218, 0.25);
+  background: rgba(22, 136, 218, 0.12);
+  color: #60a5fa;
+}
+
+/* Customer staking history */
+
+.stake-page .ref-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stake-page .ref-history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.04);
+}
+
+/* Loading */
+
+.stake-page .ref-skeleton,
+.admin-staking-manager .ref-skeleton {
+  min-height: 18px;
+  border-radius: 7px;
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.06),
+    rgba(148, 163, 184, 0.15),
+    rgba(148, 163, 184, 0.06)
+  );
+  background-size: 200% 100%;
+  animation: staking-loading 1.4s infinite linear;
+}
+
+@keyframes staking-loading {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* Positive values */
+
+.stake-page .positive,
+.admin-staking-manager .positive {
+  color: #22c55e;
+}
+
+/* Mobile */
+
+@media (max-width: 900px) {
+  .stake-page .ref-products {
+    grid-template-columns: 1fr;
+  }
+
+  .stake-page .ref-three-metrics,
+  .admin-staking-manager .ref-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .stake-page,
+  .admin-staking-manager {
+    gap: 14px;
+  }
+
+  .stake-page .ref-panel,
+  .admin-staking-manager .ref-panel {
+    padding: 15px;
+    border-radius: 12px;
+  }
+
+  .admin-staking-manager .ref-panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-staking-manager .ref-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-staking-manager .ref-product {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-staking-manager .ref-actions {
+    width: 100%;
+  }
+
+  .admin-staking-manager .ref-actions button {
+    flex: 1;
+  }
+
+  .stake-page .ref-three-metrics,
+  .admin-staking-manager .ref-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .admin-staking-manager .ref-summary-card {
+    padding: 13px;
+  }
+
+  .admin-staking-manager .ref-summary-card strong {
+    font-size: 19px;
+  }
+
+  .stake-page .ref-product .ref-three-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .stake-page .ref-history-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .stake-page .ref-submit,
+  .admin-staking-manager .ref-submit,
+  .stake-page .ref-dark-button,
+  .admin-staking-manager .ref-dark-button {
+    min-height: 42px;
+  }
+}
+.referral-page,
+.admin-referral-manager {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.referral-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.referral-heading h1 {
+  margin: 0 0 8px;
+}
+
+.referral-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: rgba(22, 136, 218, 0.13);
+  color: #1688da;
+  font-size: 25px;
+}
+
+.referral-link-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px;
+  border: 1px solid var(--border, rgba(150, 160, 180, 0.2));
+  border-radius: 12px;
+  background: var(--card-bg, rgba(130, 140, 160, 0.04));
+}
+
+.referral-link-box > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.referral-link-box span,
+.referral-currency-grid span {
+  color: var(--muted, #9299a6);
+  font-size: 12px;
+}
+
+.referral-link-box strong {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.referral-link-box button {
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 15px;
+  background: #1688da;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.referral-currency-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.referral-currency-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--border, rgba(150, 160, 180, 0.2));
+  border-radius: 12px;
+}
+
+.referral-currency-grid strong {
+  font-size: 20px;
+}
+
+.referral-disclaimer {
+  font-size: 12px;
+}
+
+.admin-referral-manager .ref-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.admin-referral-manager .ref-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.admin-referral-manager .ref-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-referral-manager .ref-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.admin-referral-manager .ref-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 650px) {
+  .referral-link-box {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .referral-link-box button {
+    width: 100%;
+  }
+
+  .admin-referral-manager .ref-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .referral-heading {
+    align-items: center;
+  }
+}
+.referral-invitation {
+  padding: 12px 14px;
+  margin: 16px 0;
+  border: 1px solid rgba(22, 136, 218, 0.3);
+  border-radius: 10px;
+  background: rgba(22, 136, 218, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+}
+
+.referral-invitation strong {
+  color: #1688da;
+}
+.admin-referral-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 190px;
+}
+
+.admin-referral-actions button {
+  border: 1px solid rgba(22, 136, 218, 0.35);
+  background: rgba(22, 136, 218, 0.09);
+  color: inherit;
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.admin-referral-actions button:hover {
+  background: rgba(22, 136, 218, 0.18);
+}
+/* CUSTOMER KYC */
+
+.kyc-panel,
+.kyc-admin-panel {
+  width: 100%;
+  padding: 24px;
+  border: 1px solid var(--border-color, rgba(128,128,128,.2));
+  border-radius: 14px;
+  background: var(--card-bg, #111827);
+  color: var(--text-color, #fff);
+}
+
+.kyc-heading,
+.kyc-admin-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.kyc-heading h2,
+.kyc-admin-heading h2 {
+  margin: 0 0 7px;
+}
+
+.kyc-heading p,
+.kyc-admin-heading p {
+  margin: 0;
+  opacity: .7;
+  font-size: 13px;
+}
+
+.kyc-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  background: rgba(128,128,128,.12);
+}
+
+.kyc-status.pending {
+  color: #eab308;
+  background: rgba(234,179,8,.12);
+}
+
+.kyc-status.approved {
+  color: #22c55e;
+  background: rgba(34,197,94,.12);
+}
+
+.kyc-status.rejected {
+  color: #ef4444;
+  background: rgba(239,68,68,.12);
+}
+
+.kyc-notice {
+  padding: 13px 15px;
+  border-radius: 9px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  background: rgba(128,128,128,.1);
+}
+
+.kyc-notice p {
+  margin: 4px 0;
+}
+
+.kyc-notice.approved {
+  border: 1px solid rgba(34,197,94,.3);
+}
+
+.kyc-notice.rejected {
+  border: 1px solid rgba(239,68,68,.3);
+}
+
+.kyc-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.kyc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.kyc-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.kyc-grid input,
+.kyc-grid select {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  color: inherit;
+  background: var(--input-bg, rgba(128,128,128,.08));
+  border: 1px solid var(--border-color, rgba(128,128,128,.25));
+  border-radius: 8px;
+  outline: none;
+}
+
+.kyc-grid input:focus,
+.kyc-grid select:focus {
+  border-color: #1688da;
+}
+
+.kyc-grid input[type="file"] {
+  font-size: 11px;
+}
+
+.kyc-grid small {
+  opacity: .6;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.kyc-wide {
+  grid-column: 1 / -1;
+}
+
+.kyc-submit,
+.kyc-refresh {
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 17px;
+  background: #1688da;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.kyc-submit:disabled,
+.kyc-review-actions button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.kyc-admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.kyc-admin-filters button {
+  padding: 8px 13px;
+  border: 1px solid var(--border-color, rgba(128,128,128,.2));
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.kyc-admin-filters button.active {
+  background: #1688da;
+  border-color: #1688da;
+  color: white;
+}
+
+.kyc-document-actions,
+.kyc-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.kyc-document-actions button,
+.kyc-review-actions button {
+  padding: 7px 9px;
+  border: 1px solid var(--border-color, rgba(128,128,128,.25));
+  border-radius: 6px;
+  background: rgba(128,128,128,.08);
+  color: inherit;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.kyc-review-actions button:first-child {
+  color: #22c55e;
+}
+
+.kyc-review-actions button:last-child {
+  color: #ef4444;
+}
+
+.kyc-email {
+  display: block;
+  margin-top: 5px;
+  opacity: .65;
+  font-size: 11px;
+}
+
+.kyc-reviewed,
+.kyc-empty {
+  opacity: .65;
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .kyc-panel,
+  .kyc-admin-panel {
+    padding: 15px;
+  }
+
+  .kyc-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kyc-wide {
+    grid-column: auto;
+  }
+
+  .kyc-heading,
+  .kyc-admin-heading {
+    align-items: flex-start;
+  }
+
+  .kyc-admin-table {
+    min-width: 950px;
+  }
+}

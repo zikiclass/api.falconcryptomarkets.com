@@ -44,6 +44,7 @@ function flag(country: string) {
 }
 export default function AuthForm({ register = false }: { register?: boolean }) {
   const { brand } = useBrand();
+  const [referralCode, setReferralCode] = useState("");
   const [first, setFirst] = useState(""),
     [last, setLast] = useState(""),
     [email, setEmail] = useState(""),
@@ -73,6 +74,16 @@ export default function AuthForm({ register = false }: { register?: boolean }) {
   useEffect(() => {
     if (ready && !busy && phase !== "credentials") codeInput.current?.focus();
   }, [phase, busy, ready]);
+  useEffect(() => {
+    if (!register) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const ref = (params.get("ref") || "").trim().toUpperCase();
+
+    if (/^[A-Z0-9]{1,32}$/.test(ref)) {
+      setReferralCode(ref);
+    }
+  }, [register]);
   const selected = useMemo(
     () => countries.find((c) => c.code === country),
     [country],
@@ -184,6 +195,7 @@ export default function AuthForm({ register = false }: { register?: boolean }) {
           country_code: country,
           phone_e164,
           turnstile_token: token,
+          referral_code: referralCode,
         });
       else response = await postApi<AuthResult>("login", { email, password });
       if (response.mfa_setup && response.secret && response.otpauth_uri) {
@@ -253,6 +265,12 @@ export default function AuthForm({ register = false }: { register?: boolean }) {
                 ? "Provide your account details below."
                 : "Log in to your account."}
         </p>
+        {register && referralCode && (
+          <div className="referral-invitation">
+            <strong>Referral invitation applied</strong>
+            <span>Referral code: {referralCode}</span>
+          </div>
+        )}
         <form onSubmit={submit}>
           <fieldset className="auth-fields" disabled={!ready || busy}>
             <legend className="sr-only">Account sign-in details</legend>

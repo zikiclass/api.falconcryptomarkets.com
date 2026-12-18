@@ -48,9 +48,25 @@ type EstateOrder = {
   created_at: string;
 };
 
+type EstateHolding = {
+  id: number;
+  user_id: number;
+  user_name: string;
+  user_email: string;
+  asset_name: string;
+  purchase_price: string | number;
+  current_price: string | number;
+  profit_loss: string | number;
+  currency: string;
+  account_mode: string;
+  status: string;
+  created_at: string;
+};
+
 type ApiData = {
   projects: Project[];
   orders: EstateOrder[];
+  holdings: EstateHolding[];
   summary?: {
     total_projects: number;
     pending_orders: number;
@@ -80,10 +96,13 @@ const money = (amount: string | number, currency: string) =>
   })}`;
 
 export function AdminEstatePanel() {
-  const [tab, setTab] = useState<"properties" | "requests">("properties");
+  const [tab, setTab] = useState<"properties" | "requests" | "portfolio">(
+    "properties",
+  );
   const [data, setData] = useState<ApiData>({
     projects: [],
     orders: [],
+    holdings: [],
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -94,11 +113,13 @@ export function AdminEstatePanel() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const load = useCallback(async () => {
     setLoading(true);
+
     try {
       const result = await getApi<ApiData>("admin_estate_data");
       setData({
         projects: result.projects || [],
         orders: result.orders || [],
+        holdings: result.holdings || [],
         summary: result.summary,
       });
     } catch (error) {
@@ -256,30 +277,206 @@ export function AdminEstatePanel() {
     order: EstateOrder,
     decision: "approve" | "reject",
   ) {
-    const note = adminNote.trim();
-    if (decision === "reject" && !note) {
-      notify("error", "Please provide a reason for rejecting this request.");
-      return;
-    }
+    const isApprove = decision === "approve";
 
-    const confirmed = window.confirm(
-      `${decision === "approve" ? "Approve" : "Reject"} this investment request?`,
-    );
-    if (!confirmed) return;
+    const result = await Swal.fire({
+      title: isApprove ? "Approve Investment?" : "Reject Investment?",
+
+      html: `
+      <div style="text-align:left">
+        <p><strong>Customer:</strong> ${order.user_name}</p>
+        <p><strong>Project:</strong> ${order.project_name}</p>
+        <p><strong>Amount:</strong>
+          ${money(order.total_amount, order.currency)}
+        </p>
+        <p><strong>Account:</strong> ${order.account_mode}</p>
+        <p style="margin-top:15px">
+          ${
+            isApprove
+              ? "Confirm that funding has been verified before approving."
+              : "Please provide a reason for rejecting this request."
+          }
+        </p>
+      </div>
+    `,
+
+      input: "textarea",
+      inputPlaceholder: isApprove
+        ? "Optional admin note..."
+        : "Enter rejection reason...",
+
+      inputValidator: (value) => {
+        if (!isApprove && !value?.trim()) {
+          return "A rejection reason is required.";
+        }
+
+        return null;
+      },
+
+      icon: isApprove ? "question" : "warning",
+      showCancelButton: true,
+      confirmButtonText: isApprove ? "Yes, approve" : "Yes, reject",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: isApprove ? "#16a34a" : "#dc2626",
+      cancelButtonColor: "#6b7280",
+      reverseButtons: true,
+    });
+
+    if (!result.isConfirmed) return;
 
     setReviewing(order.id);
+
     try {
-      await postApi("admin_estate_order_review", {
-        order_id: order.id,
-        decision: "approve",
-        admin_note: adminNote,
+      Swal.fire({
+        title: isApprove ? "Approving..." : "Rejecting...",
+        text: "Please wait.",
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        didOpen: () => Swal.showLoading(),
       });
+
+      const response = (await postApi("admin_estate_order_review", {
+        order_id: order.id,
+        decision,
+        admin_note: result.value?.trim() || "",
+      })) as { message?: string };
+
       setAdminNote("");
+
       await load();
+
+      await Swal.fire({
+        title: isApprove ? "Investment Approved!" : "Investment Rejected!",
+        text:
+          response.message ||
+          (isApprove
+            ? "The investment has been added to the customer's portfolio."
+            : "The investment request has been rejected."),
+        icon: isApprove ? "success" : "info",
+        confirmButtonColor: "#1688da",
+      });
     } catch (error) {
-      console.error("Review estate order:", error);
+      await Swal.fire({
+        title: "Action Failed",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Unable to process investment request.",
+        icon: "error",
+        confirmButtonColor: "#dc2626",
+      });
     } finally {
       setReviewing(null);
+    }
+  }
+
+  async function adjustEstateProfit(holding: EstateHolding) {
+    const result = await Swal.fire({
+      title: "Update Investment Performance",
+
+      text:
+        `${holding.user_name} — ${holding.asset_name}\n` +
+        `Original Investment: ${money(holding.purchase_price, holding.currency)}\n` +
+        `Current Value: ${money(holding.current_price, holding.currency)}\n` +
+        `Current Profit/Loss: ${money(holding.profit_loss, holding.currency)}`,
+
+      input: "number",
+      inputPlaceholder: "Enter profit or loss amount",
+      inputAttributes: {
+        step: "0.01",
+      },
+
+      showCancelButton: true,
+      confirmButtonText: "Continue",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#1688da",
+
+      inputValidator: (value) => {
+        if (!value || !Number.isFinite(Number(value))) {
+          return "Enter a valid amount.";
+        }
+
+        if (Number(value) === 0) {
+          return "Amount cannot be zero.";
+        }
+
+        return null;
+      },
+    });
+
+    if (!result.isConfirmed) return;
+
+    const amount = Number(result.value);
+
+    const noteResult = await Swal.fire({
+      title: amount > 0 ? "Confirm Profit" : "Confirm Loss",
+      input: "textarea",
+      inputPlaceholder: "Explain this investment adjustment...",
+      showCancelButton: true,
+      confirmButtonText: "Review Adjustment",
+      confirmButtonColor: amount > 0 ? "#16a34a" : "#dc2626",
+      inputValidator: (value) =>
+        !value?.trim() ? "An adjustment explanation is required." : null,
+    });
+
+    if (!noteResult.isConfirmed) return;
+
+    const confirmation = await Swal.fire({
+      title: "Confirm Investment Adjustment",
+      html: `
+      <p>Adjustment:
+        <strong>${money(amount, holding.currency)}</strong>
+      </p>
+      <p>New investment value:
+        <strong>${money(
+          Number(holding.purchase_price) + Number(holding.profit_loss) + amount,
+          holding.currency,
+        )}</strong>
+      </p>
+      <p>This action will update the customer's portfolio.</p>
+    `,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, update investment",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#1688da",
+    });
+
+    if (!confirmation.isConfirmed) return;
+
+    try {
+      Swal.fire({
+        title: "Updating Investment...",
+        text: "Please wait.",
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading(),
+      });
+
+      const response = (await postApi("admin_estate_profit_adjust", {
+        investment_id: holding.id,
+        adjustment_amount: amount,
+        admin_note: noteResult.value.trim(),
+      })) as { message?: string };
+
+      await load();
+
+      await Swal.fire({
+        title: "Investment Updated!",
+        text:
+          response.message || "Investment performance updated successfully.",
+        icon: "success",
+        confirmButtonColor: "#1688da",
+      });
+    } catch (error) {
+      await Swal.fire({
+        title: "Update Failed",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Unable to update investment.",
+        icon: "error",
+        confirmButtonColor: "#dc2626",
+      });
     }
   }
 
@@ -338,6 +535,12 @@ export function AdminEstatePanel() {
           onClick={() => setTab("requests")}
         >
           Investment requests ({pendingOrders.length})
+        </button>
+        <button
+          className={tab === "portfolio" ? "active" : ""}
+          onClick={() => setTab("portfolio")}
+        >
+          Portfolio & Profit ({data.holdings.length})
         </button>
       </div>
 
@@ -519,6 +722,83 @@ export function AdminEstatePanel() {
                         ) : (
                           <small>{order.admin_note || "Reviewed"}</small>
                         )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === "portfolio" && (
+        <div className="admin-estate-requests">
+          <h3>Approved Investment Portfolio</h3>
+
+          <p>Review customer investments and manage recorded profit or loss.</p>
+
+          {loading ? (
+            <p className="ref-empty">Loading investments...</p>
+          ) : data.holdings.length === 0 ? (
+            <p className="ref-empty">No approved estate investments found.</p>
+          ) : (
+            <div className="admin-estate-table-wrap">
+              <table className="admin-estate-table">
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th>Property</th>
+                    <th>Account</th>
+                    <th>Original Amount</th>
+                    <th>Profit / Loss</th>
+                    <th>Current Value</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {data.holdings.map((holding) => (
+                    <tr key={holding.id}>
+                      <td>
+                        <strong>
+                          {holding.user_name || `User #${holding.user_id}`}
+                        </strong>
+                        <small>{holding.user_email}</small>
+                      </td>
+
+                      <td>{holding.asset_name}</td>
+
+                      <td>{holding.account_mode}</td>
+
+                      <td>{money(holding.purchase_price, holding.currency)}</td>
+
+                      <td>
+                        <strong
+                          style={{
+                            color:
+                              Number(holding.profit_loss) >= 0
+                                ? "#16a34a"
+                                : "#dc2626",
+                          }}
+                        >
+                          {money(holding.profit_loss, holding.currency)}
+                        </strong>
+                      </td>
+
+                      <td>
+                        <strong>
+                          {money(holding.current_price, holding.currency)}
+                        </strong>
+                      </td>
+
+                      <td>
+                        <button
+                          className="ref-blue"
+                          onClick={() => void adjustEstateProfit(holding)}
+                        >
+                          Manage Profit / Loss
+                        </button>
                       </td>
                     </tr>
                   ))}

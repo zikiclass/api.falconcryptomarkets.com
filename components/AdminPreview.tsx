@@ -5,9 +5,13 @@ import { Search } from "lucide-react";
 import { BrandingSettings } from "./Branding";
 import { AdminInvestmentsPanel } from "./AdminInvestmentsPanel";
 import { AdminEstatePanel } from "./AdminEstatePanel";
+import AdminReferralManager from "./AdminReferralManager";
+import AdminIdentityVerification from "./AdminIdentityVerification";
+
 import Swal from "sweetalert2";
 const tabs = [
   "Users",
+  "Referrals",
   "Payments",
   "Verifications",
   "Withdrawals",
@@ -5222,6 +5226,974 @@ function AdminMiningManager() {
   );
 }
 
+type StakingPoolAdmin = {
+  id: number;
+  name: string;
+  symbol: string;
+  currency: string;
+  description?: string | null;
+  min_amount: number | string;
+  max_amount: number | string;
+  duration_days: number;
+  roi_percent: number | string;
+  is_active: number | boolean;
+};
+
+type StakingOrderAdmin = {
+  id: number;
+  reference: string;
+  user_id: number;
+  name?: string;
+  email?: string;
+  pool_name?: string;
+  amount: number | string;
+  currency: string;
+  account_mode: "real" | "demo";
+  status: string;
+  created_at: string;
+  admin_note?: string | null;
+};
+
+type StakingContractAdmin = {
+  id: number;
+  order_id: number;
+  user_id: number;
+  name?: string;
+  email?: string;
+  pool_name?: string;
+  amount: number | string;
+  currency: string;
+  account_mode: "real" | "demo";
+  roi_percent: number | string;
+  reward_amount: number | string;
+  duration_days: number;
+  status: string;
+  started_at: string;
+  ends_at: string;
+};
+
+type StakingPayoutAdmin = {
+  id: number;
+  contract_id: number;
+  user_id: number;
+  name?: string;
+  email?: string;
+  pool_name?: string;
+  principal_amount: number | string;
+  reward_amount: number | string;
+  total_amount: number | string;
+  currency: string;
+  account_mode: string;
+  reference: string;
+  created_at: string;
+};
+
+function AdminStakingManager() {
+  const [tab, setTab] = useState<
+    "Overview" | "Pools" | "Requests" | "Contracts" | "Payouts"
+  >("Overview");
+
+  const [pools, setPools] = useState<StakingPoolAdmin[]>([]);
+  const [orders, setOrders] = useState<StakingOrderAdmin[]>([]);
+  const [contracts, setContracts] = useState<StakingContractAdmin[]>([]);
+  const [payouts, setPayouts] = useState<StakingPayoutAdmin[]>([]);
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [editingPool, setEditingPool] = useState<StakingPoolAdmin | null>(null);
+
+  const [form, setForm] = useState({
+    name: "",
+    symbol: "",
+    currency: "USD",
+    description: "",
+    min_amount: "",
+    max_amount: "",
+    duration_days: "30",
+    roi_percent: "",
+    is_active: true,
+  });
+
+  const [stats, setStats] = useState<Record<string, any>>({});
+
+  const money = (value: number | string, currency = "USD") => {
+    const amount = Number(value || 0);
+
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: currency || "USD",
+      maximumFractionDigits: 2,
+    }).format(amount);
+  };
+
+  const date = (value?: string) => {
+    if (!value) return "—";
+
+    const parsed = new Date(value.replace(" ", "T"));
+
+    return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString();
+  };
+
+  const isMatured = (endsAt: string) => {
+    const parsed = new Date(endsAt.replace(" ", "T"));
+    return !Number.isNaN(parsed.getTime()) && parsed.getTime() <= Date.now();
+  };
+
+  const loadStaking = async () => {
+    try {
+      setLoading(true);
+
+      const response = await getApi("admin_staking_data");
+      const result = (response as any)?.data ?? response;
+
+      if (!result || result.ok === false) {
+        throw new Error(result?.message || "Unable to load staking data.");
+      }
+
+      setPools(Array.isArray(result.pools) ? result.pools : []);
+      setOrders(Array.isArray(result.orders) ? result.orders : []);
+      setContracts(Array.isArray(result.contracts) ? result.contracts : []);
+      setPayouts(Array.isArray(result.payouts) ? result.payouts : []);
+      setStats(result.stats ?? {});
+    } catch (error: any) {
+      Swal.fire(
+        "Unable to load staking",
+        error?.message || "Please check the staking API.",
+        "error",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadStaking();
+  }, []);
+
+  const resetForm = () => {
+    setEditingPool(null);
+    setForm({
+      name: "",
+      symbol: "",
+      currency: "USD",
+      description: "",
+      min_amount: "",
+      max_amount: "",
+      duration_days: "30",
+      roi_percent: "",
+      is_active: true,
+    });
+  };
+
+  const editPool = (pool: StakingPoolAdmin) => {
+    setEditingPool(pool);
+
+    setForm({
+      name: pool.name,
+      symbol: pool.symbol,
+      currency: pool.currency,
+      description: pool.description || "",
+      min_amount: String(pool.min_amount),
+      max_amount: String(pool.max_amount),
+      duration_days: String(pool.duration_days),
+      roi_percent: String(pool.roi_percent),
+      is_active: Boolean(Number(pool.is_active)),
+    });
+
+    setTab("Pools");
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const savePool = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (saving) return;
+
+    const min = Number(form.min_amount);
+    const max = Number(form.max_amount);
+    const duration = Number(form.duration_days);
+    const roi = Number(form.roi_percent);
+
+    if (
+      !form.name.trim() ||
+      !form.symbol.trim() ||
+      !form.currency.trim() ||
+      !Number.isFinite(min) ||
+      !Number.isFinite(max) ||
+      min <= 0 ||
+      max < min ||
+      !Number.isInteger(duration) ||
+      duration < 1 ||
+      !Number.isFinite(roi) ||
+      roi < 0
+    ) {
+      Swal.fire(
+        "Invalid pool details",
+        "Check the pool name, currency, amount limits, duration and ROI.",
+        "warning",
+      );
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      const response = await postApi("admin_staking_pool_save", {
+        id: editingPool?.id ?? null,
+        name: form.name.trim(),
+        symbol: form.symbol.trim().toUpperCase(),
+        currency: form.currency.trim().toUpperCase(),
+        description: form.description.trim(),
+        min_amount: min,
+        max_amount: max,
+        duration_days: duration,
+        roi_percent: roi,
+        is_active: form.is_active ? 1 : 0,
+      });
+
+      const result = (response as any)?.data ?? response;
+
+      if (result?.ok === false) {
+        throw new Error(result.message || "Unable to save pool.");
+      }
+
+      await Swal.fire(
+        "Saved",
+        editingPool
+          ? "Staking pool updated successfully."
+          : "Staking pool created successfully.",
+        "success",
+      );
+
+      resetForm();
+      await loadStaking();
+    } catch (error: any) {
+      Swal.fire(
+        "Save failed",
+        error?.message || "Unable to save staking pool.",
+        "error",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const togglePool = async (pool: StakingPoolAdmin) => {
+    const active = Boolean(Number(pool.is_active));
+
+    const confirmation = await Swal.fire({
+      title: active ? "Deactivate this pool?" : "Activate this pool?",
+      text: active
+        ? "Customers will no longer be able to submit new requests to this pool."
+        : "Customers will be able to submit new staking requests.",
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonText: active ? "Deactivate" : "Activate",
+    });
+
+    if (!confirmation.isConfirmed) return;
+
+    try {
+      const response = await postApi("admin_staking_pool_status", {
+        id: pool.id,
+        is_active: active ? 0 : 1,
+      });
+
+      const result = (response as any)?.data ?? response;
+
+      if (result?.ok === false) {
+        throw new Error(result.message || "Unable to update pool status.");
+      }
+
+      await loadStaking();
+
+      Swal.fire("Updated", "Staking pool status updated.", "success");
+    } catch (error: any) {
+      Swal.fire("Error", error?.message || "Status update failed.", "error");
+    }
+  };
+
+  const reviewOrder = async (
+    order: StakingOrderAdmin,
+    decision: "approve" | "reject",
+  ) => {
+    const approval = decision === "approve";
+
+    const confirmation = await Swal.fire({
+      title: approval ? "Approve staking request?" : "Reject staking request?",
+      text: approval
+        ? `Approving this request will debit ${money(order.amount, order.currency)} from the customer's ${order.account_mode} wallet and activate the contract.`
+        : "This will reject the customer's staking request. No wallet debit will occur.",
+      icon: approval ? "warning" : "question",
+      showCancelButton: true,
+      confirmButtonText: approval ? "Approve request" : "Reject request",
+    });
+
+    if (!confirmation.isConfirmed) return;
+
+    const noteResult = await Swal.fire({
+      title: "Admin note",
+      input: "textarea",
+      inputPlaceholder: "Optional note for this decision...",
+      showCancelButton: true,
+      confirmButtonText: "Continue",
+    });
+
+    if (!noteResult.isConfirmed) return;
+
+    try {
+      const response = await postApi("admin_staking_order_action", {
+        order_id: order.id,
+        decision,
+        admin_note: noteResult.value || "",
+      });
+
+      const result = (response as any)?.data ?? response;
+
+      if (result?.ok === false) {
+        throw new Error(result.message || "Unable to review request.");
+      }
+
+      await Swal.fire(
+        "Completed",
+        approval
+          ? "Request approved and staking contract activated."
+          : "Staking request rejected.",
+        "success",
+      );
+
+      await loadStaking();
+    } catch (error: any) {
+      Swal.fire(
+        "Action failed",
+        error?.message || "Unable to process staking request.",
+        "error",
+      );
+    }
+  };
+
+  const closeContract = async (contract: StakingContractAdmin) => {
+    if (contract.status !== "active") return;
+
+    if (!isMatured(contract.ends_at)) {
+      Swal.fire(
+        "Not matured",
+        `This contract matures on ${date(contract.ends_at)}. It cannot be paid out yet.`,
+        "warning",
+      );
+      return;
+    }
+
+    const principal = Number(contract.amount);
+    const reward = Number(contract.reward_amount);
+    const total = principal + reward;
+
+    const confirmation = await Swal.fire({
+      title: "Process staking payout?",
+      text: `The customer will receive ${money(total, contract.currency)} (${money(principal, contract.currency)} principal + ${money(reward, contract.currency)} reward) in their original ${contract.account_mode} wallet.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Process payout",
+    });
+
+    if (!confirmation.isConfirmed) return;
+
+    const noteResult = await Swal.fire({
+      title: "Payout note",
+      input: "textarea",
+      inputPlaceholder: "Optional payout note...",
+      showCancelButton: true,
+      confirmButtonText: "Confirm payout",
+    });
+
+    if (!noteResult.isConfirmed) return;
+
+    try {
+      const response = await postApi("admin_staking_contract_close", {
+        contract_id: contract.id,
+        admin_note: noteResult.value || "",
+      });
+
+      const result = (response as any)?.data ?? response;
+
+      if (result?.ok === false) {
+        throw new Error(result.message || "Unable to process payout.");
+      }
+
+      await Swal.fire(
+        "Payout completed",
+        `${money(total, contract.currency)} has been credited to the customer's ${contract.account_mode} wallet.`,
+        "success",
+      );
+
+      await loadStaking();
+    } catch (error: any) {
+      Swal.fire(
+        "Payout failed",
+        error?.message || "Unable to process staking payout.",
+        "error",
+      );
+    }
+  };
+
+  const pendingOrders = orders.filter((order) => order.status === "pending");
+
+  const activeContracts = contracts.filter(
+    (contract) => contract.status === "active",
+  );
+
+  const maturedContracts = activeContracts.filter((contract) =>
+    isMatured(contract.ends_at),
+  );
+
+  const metric = (label: string, value: React.ReactNode) => (
+    <div className="ref-summary-card" key={label}>
+      <small>{label}</small>
+      <strong>{value}</strong>
+    </div>
+  );
+
+  return (
+    <div className="admin-staking-manager">
+      <div className="ref-panel">
+        <div className="ref-panel-heading">
+          <div>
+            <h2>Staking Management</h2>
+            <p className="ref-muted">
+              Manage staking pools, customer requests, contracts and payouts.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="ref-dark-button"
+            onClick={loadStaking}
+            disabled={loading}
+          >
+            {loading ? "Refreshing..." : "Refresh"}
+          </button>
+        </div>
+
+        <div className="ref-tabs">
+          {(
+            ["Overview", "Pools", "Requests", "Contracts", "Payouts"] as const
+          ).map((item) => (
+            <button
+              type="button"
+              key={item}
+              className={tab === item ? "active" : ""}
+              onClick={() => setTab(item)}
+            >
+              {item}
+              {item === "Requests" && pendingOrders.length > 0
+                ? ` (${pendingOrders.length})`
+                : ""}
+              {item === "Contracts" && maturedContracts.length > 0
+                ? ` (${maturedContracts.length} matured)`
+                : ""}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="ref-panel">
+          <p className="ref-muted">Loading staking data...</p>
+        </div>
+      ) : (
+        <>
+          {tab === "Overview" && (
+            <div className="ref-panel">
+              <h3>Staking overview</h3>
+
+              <div className="ref-summary-grid">
+                {metric("Total pools", pools.length)}
+                {metric(
+                  "Active pools",
+                  pools.filter((pool) => Boolean(Number(pool.is_active)))
+                    .length,
+                )}
+                {metric("Pending requests", pendingOrders.length)}
+                {metric("Active contracts", activeContracts.length)}
+                {metric("Matured contracts", maturedContracts.length)}
+                {metric("Payout records", payouts.length)}
+              </div>
+
+              <h3 className="ref-subheading">Recent staking requests</h3>
+
+              {orders.length === 0 ? (
+                <p className="ref-muted">No staking requests yet.</p>
+              ) : (
+                <div className="ref-table-wrap">
+                  <table className="ref-table">
+                    <thead>
+                      <tr>
+                        <th>Customer</th>
+                        <th>Pool</th>
+                        <th>Amount</th>
+                        <th>Account</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {orders.slice(0, 5).map((order) => (
+                        <tr key={order.id}>
+                          <td>
+                            <strong>
+                              {order.name || `User #${order.user_id}`}
+                            </strong>
+                            <small>{order.email || ""}</small>
+                          </td>
+                          <td>{order.pool_name || "Staking pool"}</td>
+                          <td>{money(order.amount, order.currency)}</td>
+                          <td>{order.account_mode}</td>
+                          <td>
+                            <span className={`ref-status ${order.status}`}>
+                              {order.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <button
+                type="button"
+                className="ref-submit"
+                onClick={() => setTab("Requests")}
+              >
+                Review pending requests
+              </button>
+            </div>
+          )}
+
+          {tab === "Pools" && (
+            <div className="ref-panel">
+              <h3>
+                {editingPool ? "Edit staking pool" : "Create staking pool"}
+              </h3>
+
+              <form onSubmit={savePool} className="ref-form">
+                <div className="ref-form-grid">
+                  <label>
+                    Pool name
+                    <input
+                      className="ref-input"
+                      value={form.name}
+                      onChange={(e) =>
+                        setForm({ ...form, name: e.target.value })
+                      }
+                      placeholder="e.g. Flexible Staking"
+                      required
+                    />
+                  </label>
+
+                  <label>
+                    Pool symbol
+                    <input
+                      className="ref-input"
+                      value={form.symbol}
+                      onChange={(e) =>
+                        setForm({ ...form, symbol: e.target.value })
+                      }
+                      placeholder="e.g. FLEX"
+                      required
+                    />
+                  </label>
+
+                  <label>
+                    Currency
+                    <input
+                      className="ref-input"
+                      value={form.currency}
+                      onChange={(e) =>
+                        setForm({ ...form, currency: e.target.value })
+                      }
+                      placeholder="USD"
+                      required
+                    />
+                  </label>
+
+                  <label>
+                    Minimum stake
+                    <input
+                      className="ref-input"
+                      type="number"
+                      min="0.00000001"
+                      step="any"
+                      value={form.min_amount}
+                      onChange={(e) =>
+                        setForm({ ...form, min_amount: e.target.value })
+                      }
+                      required
+                    />
+                  </label>
+
+                  <label>
+                    Maximum stake
+                    <input
+                      className="ref-input"
+                      type="number"
+                      min="0.00000001"
+                      step="any"
+                      value={form.max_amount}
+                      onChange={(e) =>
+                        setForm({ ...form, max_amount: e.target.value })
+                      }
+                      required
+                    />
+                  </label>
+
+                  <label>
+                    Duration (days)
+                    <input
+                      className="ref-input"
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={form.duration_days}
+                      onChange={(e) =>
+                        setForm({ ...form, duration_days: e.target.value })
+                      }
+                      required
+                    />
+                  </label>
+
+                  <label>
+                    Total ROI (%)
+                    <input
+                      className="ref-input"
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={form.roi_percent}
+                      onChange={(e) =>
+                        setForm({ ...form, roi_percent: e.target.value })
+                      }
+                      placeholder="e.g. 12"
+                      required
+                    />
+                  </label>
+                </div>
+
+                <label>
+                  Description
+                  <textarea
+                    className="ref-input"
+                    value={form.description}
+                    onChange={(e) =>
+                      setForm({ ...form, description: e.target.value })
+                    }
+                    placeholder="Describe the staking pool..."
+                    rows={3}
+                  />
+                </label>
+
+                <label className="ref-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={form.is_active}
+                    onChange={(e) =>
+                      setForm({ ...form, is_active: e.target.checked })
+                    }
+                  />
+                  Pool is active and available to customers
+                </label>
+
+                <div className="ref-actions">
+                  <button
+                    className="ref-submit"
+                    type="submit"
+                    disabled={saving}
+                  >
+                    {saving
+                      ? "Saving..."
+                      : editingPool
+                        ? "Update pool"
+                        : "Create pool"}
+                  </button>
+
+                  {editingPool && (
+                    <button
+                      className="ref-dark-button"
+                      type="button"
+                      onClick={resetForm}
+                    >
+                      Cancel editing
+                    </button>
+                  )}
+                </div>
+              </form>
+
+              <h3 className="ref-subheading">Existing staking pools</h3>
+
+              {pools.length === 0 ? (
+                <p className="ref-muted">No staking pools created yet.</p>
+              ) : (
+                <div className="ref-product-list">
+                  {pools.map((pool) => (
+                    <div className="ref-product" key={pool.id}>
+                      <div>
+                        <strong>{pool.name}</strong>
+                        <p className="ref-muted">
+                          {pool.symbol} · {pool.currency} · {pool.duration_days}{" "}
+                          days · {pool.roi_percent}% total ROI
+                        </p>
+                        <small>
+                          Minimum: {money(pool.min_amount, pool.currency)} ·
+                          Maximum: {money(pool.max_amount, pool.currency)}
+                        </small>
+                        <p>
+                          <span
+                            className={`ref-status ${
+                              Boolean(Number(pool.is_active))
+                                ? "active"
+                                : "inactive"
+                            }`}
+                          >
+                            {Boolean(Number(pool.is_active))
+                              ? "Active"
+                              : "Inactive"}
+                          </span>
+                        </p>
+                      </div>
+
+                      <div className="ref-actions">
+                        <button
+                          type="button"
+                          className="ref-dark-button"
+                          onClick={() => editPool(pool)}
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          type="button"
+                          className="ref-submit"
+                          onClick={() => togglePool(pool)}
+                        >
+                          {Boolean(Number(pool.is_active))
+                            ? "Deactivate"
+                            : "Activate"}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === "Requests" && (
+            <div className="ref-panel">
+              <h3>Customer staking requests</h3>
+
+              {orders.length === 0 ? (
+                <p className="ref-muted">No staking requests found.</p>
+              ) : (
+                <div className="ref-table-wrap">
+                  <table className="ref-table">
+                    <thead>
+                      <tr>
+                        <th>Customer</th>
+                        <th>Pool</th>
+                        <th>Amount</th>
+                        <th>Account</th>
+                        <th>Submitted</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {orders.map((order) => (
+                        <tr key={order.id}>
+                          <td>
+                            <strong>
+                              {order.name || `User #${order.user_id}`}
+                            </strong>
+                            <small>{order.email || ""}</small>
+                            <small>{order.reference}</small>
+                          </td>
+                          <td>{order.pool_name || "—"}</td>
+                          <td>{money(order.amount, order.currency)}</td>
+                          <td>{order.account_mode}</td>
+                          <td>{date(order.created_at)}</td>
+                          <td>
+                            <span className={`ref-status ${order.status}`}>
+                              {order.status}
+                            </span>
+                          </td>
+                          <td>
+                            {order.status === "pending" ? (
+                              <div className="ref-actions">
+                                <button
+                                  type="button"
+                                  className="ref-submit"
+                                  onClick={() => reviewOrder(order, "approve")}
+                                >
+                                  Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  className="ref-dark-button"
+                                  onClick={() => reviewOrder(order, "reject")}
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="ref-muted">Reviewed</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === "Contracts" && (
+            <div className="ref-panel">
+              <h3>Staking contracts</h3>
+
+              {contracts.length === 0 ? (
+                <p className="ref-muted">No staking contracts found.</p>
+              ) : (
+                <div className="ref-table-wrap">
+                  <table className="ref-table">
+                    <thead>
+                      <tr>
+                        <th>Customer</th>
+                        <th>Pool</th>
+                        <th>Principal</th>
+                        <th>ROI</th>
+                        <th>Reward</th>
+                        <th>Account</th>
+                        <th>Maturity</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {contracts.map((contract) => {
+                        const matured = isMatured(contract.ends_at);
+
+                        return (
+                          <tr key={contract.id}>
+                            <td>
+                              <strong>
+                                {contract.name || `User #${contract.user_id}`}
+                              </strong>
+                              <small>{contract.email || ""}</small>
+                            </td>
+                            <td>{contract.pool_name || "—"}</td>
+                            <td>{money(contract.amount, contract.currency)}</td>
+                            <td>{contract.roi_percent}%</td>
+                            <td>
+                              {money(contract.reward_amount, contract.currency)}
+                            </td>
+                            <td>{contract.account_mode}</td>
+                            <td>
+                              {date(contract.ends_at)}
+                              {contract.status === "active" && (
+                                <small>
+                                  {matured ? "Matured" : "Not matured"}
+                                </small>
+                              )}
+                            </td>
+                            <td>
+                              <span className={`ref-status ${contract.status}`}>
+                                {contract.status}
+                              </span>
+                            </td>
+                            <td>
+                              {contract.status === "active" ? (
+                                <button
+                                  type="button"
+                                  className="ref-submit"
+                                  disabled={!matured}
+                                  onClick={() => closeContract(contract)}
+                                >
+                                  {matured ? "Process payout" : "Locked"}
+                                </button>
+                              ) : (
+                                <span className="ref-muted">Completed</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === "Payouts" && (
+            <div className="ref-panel">
+              <h3>Staking payout history</h3>
+
+              {payouts.length === 0 ? (
+                <p className="ref-muted">No staking payouts processed yet.</p>
+              ) : (
+                <div className="ref-table-wrap">
+                  <table className="ref-table">
+                    <thead>
+                      <tr>
+                        <th>Customer</th>
+                        <th>Pool</th>
+                        <th>Principal</th>
+                        <th>Reward</th>
+                        <th>Total paid</th>
+                        <th>Account</th>
+                        <th>Reference</th>
+                        <th>Date</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {payouts.map((payout) => (
+                        <tr key={payout.id}>
+                          <td>
+                            <strong>
+                              {payout.name || `User #${payout.user_id}`}
+                            </strong>
+                            <small>{payout.email || ""}</small>
+                          </td>
+                          <td>{payout.pool_name || "—"}</td>
+                          <td>
+                            {money(payout.principal_amount, payout.currency)}
+                          </td>
+                          <td>
+                            {money(payout.reward_amount, payout.currency)}
+                          </td>
+                          <td>
+                            <strong>
+                              {money(payout.total_amount, payout.currency)}
+                            </strong>
+                          </td>
+                          <td>{payout.account_mode}</td>
+                          <td>{payout.reference}</td>
+                          <td>{date(payout.created_at)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function AdminPreview() {
   const [tab, setTab] = useState("Users"),
     [filter, setFilter] = useState("All"),
@@ -5301,6 +6273,10 @@ export default function AdminPreview() {
         <section className="ref-panel ref-full admin-ref-panel">
           <AdminInvestmentsPanel />
         </section>
+      ) : tab === "Stakings" ? (
+        <section className="ref-panel ref-full admin-ref-panel">
+          <AdminStakingManager />
+        </section>
       ) : tab === "Minings" ? (
         <section className="ref-panel ref-full admin-ref-panel">
           <AdminMiningManager />
@@ -5308,6 +6284,14 @@ export default function AdminPreview() {
       ) : tab === "Real Estate" ? (
         <section className="ref-panel ref-full admin-ref-panel">
           <AdminEstatePanel />
+        </section>
+      ) : tab === "Referrals" ? (
+        <section className="ref-panel ref-full admin-ref-panel">
+          <AdminReferralManager />
+        </section>
+      ) : tab === "Verifications" ? (
+        <section className="ref-panel ref-full admin-ref-panel">
+          <AdminIdentityVerification />
         </section>
       ) : (
         <section className="ref-panel ref-full admin-ref-panel">

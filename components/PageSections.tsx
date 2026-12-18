@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import VirtualCardBalances from "./VirtualCardBalances";
 import { getApi, postApi } from "../lib/api";
+import ReferralProgram from "./ReferralProgram";
 import Swal from "sweetalert2";
 import {
   Search,
@@ -2924,58 +2925,516 @@ function Subscriptions({ signal = false }: { signal?: boolean }) {
   );
 }
 
+type StakePool = {
+  id: number;
+  name: string;
+  symbol: string;
+  currency: string;
+  description?: string | null;
+  min_amount: string;
+  max_amount: string;
+  duration_days: number;
+  roi_percent: string;
+};
+
+type StakeOrder = {
+  id: number;
+  reference: string;
+  pool_name: string;
+  pool_symbol: string;
+  amount: string;
+  currency: string;
+  account_mode: string;
+  status: string;
+  admin_note?: string | null;
+  created_at: string;
+};
+
+type StakeContract = {
+  id: number;
+  pool_name: string;
+  pool_symbol: string;
+  amount: string;
+  currency: string;
+  account_mode: string;
+  roi_percent: string;
+  reward_amount: string;
+  duration_days: number;
+  status: string;
+  started_at: string;
+  ends_at: string;
+  closed_at?: string | null;
+};
+
 function Stake() {
   const [tab, setTab] = useState("Pools");
+  const [pools, setPools] = useState<StakePool[]>([]);
+  const [orders, setOrders] = useState<StakeOrder[]>([]);
+  const [contracts, setContracts] = useState<StakeContract[]>([]);
+  const [summary, setSummary] = useState<any>({});
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [selectedPool, setSelectedPool] = useState<StakePool | null>(null);
+  const [amount, setAmount] = useState("");
+  const { mode } = useSandbox();
+
+  const formatMoney = (value: string | number, currency = "USD") =>
+    `${currency} ${Number(value || 0).toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 8,
+    })}`;
+
+  const loadStaking = async () => {
+    setLoading(true);
+    try {
+      const response: any = await getApi("user_staking_data", { mode });
+      const result = response?.data ?? response;
+
+      setPools(Array.isArray(result.pools) ? result.pools : []);
+      setOrders(Array.isArray(result.orders) ? result.orders : []);
+      setContracts(Array.isArray(result.contracts) ? result.contracts : []);
+      setSummary(result.summary ?? {});
+    } catch (error: any) {
+      notify(error?.message || "Unable to load staking data.", "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadStaking();
+  }, [mode]);
+
+  const submitStake = async (event: React.FormEvent) => {
+    event.preventDefault();
+
+    if (!selectedPool || submitting) return;
+
+    const numericAmount = Number(amount);
+
+    if (
+      !Number.isFinite(numericAmount) ||
+      numericAmount < Number(selectedPool.min_amount) ||
+      numericAmount > Number(selectedPool.max_amount)
+    ) {
+      notify("error", "Enter an amount within this pool's limits.");
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      await postApi("staking_order_create", {
+        pool_id: selectedPool.id,
+        amount,
+        account_mode: mode,
+      });
+
+      notify("success", "Staking request submitted for administrator review.");
+      setSelectedPool(null);
+      setAmount("");
+      setTab("Your history");
+      await loadStaking();
+    } catch (error: any) {
+      notify(error?.message || "Unable to submit staking request.", "error");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const pendingOrders = orders.filter((x) => x.status === "pending");
+  const activeContracts = contracts.filter((x) => x.status === "active");
+  const closedContracts = contracts.filter((x) => x.status === "closed");
+
+  if (loading) {
+    return (
+      <section className="ref-panel ref-full space-y-3">
+        <div className="ref-skeleton" />
+        <div className="ref-skeleton" />
+        <div className="ref-skeleton" />
+      </section>
+    );
+  }
+
   return (
-    <section className="ref-panel ref-full">
-      <div className="ref-three-metrics">
-        {["Total stakings", "Active stakings", "Closed stakings"].map((x) => (
-          <div key={x}>
-            <strong>$0</strong>
-            <span>{x}</span>
-            <small>0 Stakings</small>
-          </div>
-        ))}
+    <section className="ref-panel ref-full space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold">Staking</h2>
+          <p className="ref-muted text-sm">
+            Stake funds in available pools and track your fixed-term returns.
+          </p>
+        </div>
+
+        <button className="ref-dark-button" onClick={loadStaking}>
+          Refresh
+        </button>
       </div>
+
+      <div className="ref-three-metrics">
+        <div>
+          <strong>{summary.total_stakings ?? contracts.length}</strong>
+          <span>Total stakings</span>
+          <small>{contracts.length} contracts</small>
+        </div>
+        <div>
+          <strong>{summary.active_stakings ?? activeContracts.length}</strong>
+          <span>Active stakings</span>
+          <small>Currently locked in active contracts</small>
+        </div>
+        <div>
+          <strong>{summary.closed_stakings ?? closedContracts.length}</strong>
+          <span>Closed stakings</span>
+          <small>{formatMoney(summary.total_rewards ?? 0)} rewards paid</small>
+        </div>
+      </div>
+
       <Tabs
         items={["Pools", "Your history", "How it works"]}
         value={tab}
         onChange={setTab}
       />
-      <TabBody kind={tab}>
-        <div className="ref-subheading">
-          <strong>Pools</strong>
-          <Action>
-            <Plus size={15} /> Add pool
-          </Action>
+
+      {tab === "Pools" && (
+        <div className="space-y-4">
+          <div className="ref-subheading">
+            <strong>Available staking pools</strong>
+            <span className="ref-muted text-sm">{pools.length} pools</span>
+          </div>
+
+          {pools.length ? (
+            <div className="ref-products">
+              {pools.map((pool) => (
+                <article className="ref-product" key={pool.id}>
+                  <header className="flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-2">
+                      <Icon symbol={pool.symbol} />
+                      <b>
+                        {pool.name}
+                        <small>
+                          {pool.symbol} · {pool.currency}
+                        </small>
+                      </b>
+                    </span>
+                    <span className="positive">
+                      {Number(pool.roi_percent).toLocaleString()}% ROI
+                    </span>
+                  </header>
+
+                  {pool.description && (
+                    <p className="ref-muted text-sm">{pool.description}</p>
+                  )}
+
+                  <StatRows
+                    rows={[
+                      ["Minimum", formatMoney(pool.min_amount, pool.currency)],
+                      ["Maximum", formatMoney(pool.max_amount, pool.currency)],
+                      ["Duration", `${pool.duration_days} days`],
+                      ["Total ROI", `${pool.roi_percent}%`],
+                    ]}
+                  />
+
+                  <button
+                    className="ref-blue ref-wide"
+                    type="button"
+                    onClick={() => {
+                      setSelectedPool(pool);
+                      setAmount(String(pool.min_amount));
+                    }}
+                  >
+                    Stake in this pool
+                  </button>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="ref-product text-center ref-muted">
+              No staking pools are currently available.
+            </div>
+          )}
         </div>
-        <div className="ref-products">
-          {pools.map(([name, symbol, min, max]) => (
-            <article className="ref-product" key={name}>
-              <header>
-                <span>
-                  <Icon symbol={symbol} />
-                  <b>
-                    {name}
-                    <small>{symbol}</small>
-                  </b>
-                </span>
-                <button disabled>Edit</button>
-              </header>
+      )}
+
+      {tab === "Your history" && (
+        <div className="space-y-5">
+          <section className="space-y-3">
+            <div className="ref-subheading">
+              <strong>Active contracts</strong>
+              <span>{activeContracts.length}</span>
+            </div>
+
+            {activeContracts.map((contract) => {
+              const estimatedReward =
+                (Number(contract.amount) * Number(contract.roi_percent)) / 100;
+
+              return (
+                <article className="ref-product" key={contract.id}>
+                  <div className="flex flex-wrap justify-between gap-3">
+                    <div>
+                      <strong>{contract.pool_name}</strong>
+                      <p className="ref-muted text-sm">
+                        Contract #{contract.id} · {contract.pool_symbol}
+                      </p>
+                      <p className="ref-muted text-xs">
+                        Started: {contract.started_at}
+                      </p>
+                      <p className="ref-muted text-xs">
+                        Matures: {contract.ends_at}
+                      </p>
+                    </div>
+                    <span className="positive">ACTIVE</span>
+                  </div>
+
+                  <StatRows
+                    rows={[
+                      [
+                        "Principal",
+                        formatMoney(contract.amount, contract.currency),
+                      ],
+                      ["Fixed ROI", `${contract.roi_percent}%`],
+                      [
+                        "Estimated reward",
+                        formatMoney(estimatedReward, contract.currency),
+                      ],
+                      [
+                        "Maturity value",
+                        formatMoney(
+                          Number(contract.amount) + estimatedReward,
+                          contract.currency,
+                        ),
+                      ],
+                    ]}
+                  />
+                </article>
+              );
+            })}
+
+            {!activeContracts.length && (
+              <p className="ref-muted text-sm">No active staking contracts.</p>
+            )}
+          </section>
+
+          <section className="space-y-3">
+            <div className="ref-subheading">
+              <strong>Pending requests</strong>
+              <span>{pendingOrders.length}</span>
+            </div>
+
+            {pendingOrders.map((order) => (
+              <article className="ref-product" key={order.id}>
+                <div className="flex flex-wrap justify-between gap-3">
+                  <div>
+                    <strong>{order.pool_name}</strong>
+                    <p className="ref-muted text-xs">
+                      {order.reference} · {order.created_at}
+                    </p>
+                  </div>
+                  <span className="ref-status">PENDING REVIEW</span>
+                </div>
+                <strong>{formatMoney(order.amount, order.currency)}</strong>
+                {order.admin_note && (
+                  <p className="ref-muted text-sm">{order.admin_note}</p>
+                )}
+              </article>
+            ))}
+
+            {!pendingOrders.length && (
+              <p className="ref-muted text-sm">No pending staking requests.</p>
+            )}
+          </section>
+
+          <section className="space-y-3">
+            <div className="ref-subheading">
+              <strong>Closed contracts</strong>
+              <span>{closedContracts.length}</span>
+            </div>
+
+            {closedContracts.map((contract) => (
+              <article className="ref-product" key={contract.id}>
+                <div className="flex flex-wrap justify-between gap-3">
+                  <div>
+                    <strong>{contract.pool_name}</strong>
+                    <p className="ref-muted text-xs">
+                      Contract #{contract.id} · Closed{" "}
+                      {contract.closed_at || ""}
+                    </p>
+                  </div>
+                  <span className="ref-status">CLOSED</span>
+                </div>
+                <StatRows
+                  rows={[
+                    [
+                      "Principal",
+                      formatMoney(contract.amount, contract.currency),
+                    ],
+                    [
+                      "Reward paid",
+                      formatMoney(contract.reward_amount, contract.currency),
+                    ],
+                    [
+                      "Total returned",
+                      formatMoney(
+                        Number(contract.amount) +
+                          Number(contract.reward_amount),
+                        contract.currency,
+                      ),
+                    ],
+                  ]}
+                />
+              </article>
+            ))}
+
+            {!closedContracts.length && (
+              <p className="ref-muted text-sm">No closed contracts yet.</p>
+            )}
+          </section>
+
+          <section className="space-y-3">
+            <div className="ref-subheading">
+              <strong>Request history</strong>
+              <span>{orders.length}</span>
+            </div>
+
+            {orders
+              .filter((x) => x.status !== "pending")
+              .map((order) => (
+                <article className="ref-product" key={order.id}>
+                  <div className="flex flex-wrap justify-between gap-3">
+                    <div>
+                      <strong>{order.pool_name}</strong>
+                      <p className="ref-muted text-xs">
+                        {order.reference} · {order.created_at}
+                      </p>
+                    </div>
+                    <span className="ref-status">
+                      {order.status.toUpperCase()}
+                    </span>
+                  </div>
+                  <strong>{formatMoney(order.amount, order.currency)}</strong>
+                  {order.admin_note && (
+                    <p className="ref-muted text-sm">{order.admin_note}</p>
+                  )}
+                </article>
+              ))}
+          </section>
+        </div>
+      )}
+
+      {tab === "How it works" && (
+        <div className="ref-product space-y-3">
+          <h3 className="font-semibold">How staking works</h3>
+          <ol className="list-decimal pl-5 space-y-2 ref-muted text-sm">
+            <li>
+              Choose an active staking pool and enter an amount within its
+              limits.
+            </li>
+            <li>
+              Submit your request. Your wallet is not charged at this stage.
+            </li>
+            <li>
+              When an administrator approves it, the selected real or demo
+              wallet is debited and your contract begins.
+            </li>
+            <li>
+              The pool's advertised ROI is the total reward for the entire
+              staking term.
+            </li>
+            <li>
+              At maturity, an administrator processes the payout. Principal and
+              reward are credited to the same account mode and currency.
+            </li>
+          </ol>
+          <p className="ref-muted text-xs">
+            Estimated returns are not credited before maturity. The displayed
+            ROI is the configured pool rate, not a daily rate.
+          </p>
+        </div>
+      )}
+
+      {selectedPool && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <form
+            onSubmit={submitStake}
+            className="ref-panel w-full max-w-md space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-semibold">
+                  Stake in {selectedPool.name}
+                </h3>
+                <p className="ref-muted text-sm">
+                  {selectedPool.duration_days} days · {selectedPool.roi_percent}
+                  % total ROI
+                </p>
+              </div>
+              <button
+                type="button"
+                className="ref-dark-button"
+                onClick={() => setSelectedPool(null)}
+              >
+                Close
+              </button>
+            </div>
+
+            <label className="block space-y-1">
+              <span className="text-sm ref-muted">
+                Amount ({selectedPool.currency})
+              </span>
+              <input
+                className="ref-input w-full"
+                type="number"
+                min={selectedPool.min_amount}
+                max={selectedPool.max_amount}
+                step="0.00000001"
+                required
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+            </label>
+
+            <div className="ref-product space-y-2">
               <StatRows
                 rows={[
-                  ["Minimum", min],
-                  ["Maximum", max],
-                  ["Cycle", "Daily"],
+                  [
+                    "Minimum",
+                    formatMoney(selectedPool.min_amount, selectedPool.currency),
+                  ],
+                  [
+                    "Maximum",
+                    formatMoney(selectedPool.max_amount, selectedPool.currency),
+                  ],
+                  [
+                    "Estimated reward",
+                    formatMoney(
+                      (Number(amount || 0) * Number(selectedPool.roi_percent)) /
+                        100,
+                      selectedPool.currency,
+                    ),
+                  ],
+                  [
+                    "Maturity value",
+                    formatMoney(
+                      Number(amount || 0) *
+                        (1 + Number(selectedPool.roi_percent) / 100),
+                      selectedPool.currency,
+                    ),
+                  ],
+                  ["Account", mode.toUpperCase()],
                 ]}
               />
-              <button className="ref-blue ref-wide static-action" disabled>
-                Stake
-              </button>
-            </article>
-          ))}
+            </div>
+
+            <p className="ref-muted text-xs">
+              Your wallet will only be debited if the administrator approves
+              this request.
+            </p>
+
+            <button className="ref-submit w-full" disabled={submitting}>
+              {submitting ? "Submitting..." : "Submit staking request"}
+            </button>
+          </form>
         </div>
-      </TabBody>
+      )}
     </section>
   );
 }
@@ -2984,42 +3443,52 @@ type EstateProject = {
   id: number;
   name: string;
   description: string;
-  image?: string;
-  location?: string;
+  image?: string | null;
+  location?: string | null;
   currency: string;
-  min_amount: string;
-  roi_percent: string;
-  strategy?: string;
-  duration_months?: number;
-  status: "open" | "closed";
+  min_amount: string | number;
+  target_amount?: string | number | null;
+  roi_percent: string | number;
+  strategy?: string | null;
+  duration_months?: number | null;
+  status: "open" | "closed" | "archived";
 };
 
 type EstateOrder = {
   id: number;
   project_id: number | null;
   project_name: string | null;
-  project_image?: string;
+  project_image?: string | null;
+  project_location?: string | null;
+  project_description?: string | null;
+  project_roi?: string | number | null;
+  project_strategy?: string | null;
+  project_duration_months?: number | null;
   asset_name: string;
-  total_amount: string;
+  total_amount: string | number;
   currency: string;
   status: string;
-  admin_note?: string;
+  account_mode?: string;
+  admin_note?: string | null;
   created_at: string;
 };
 
 type EstateInvestment = {
   id: number;
   asset_name: string;
-  description?: string;
-  quantity: string;
-  purchase_price: string;
-  current_price: string;
+  description?: string | null;
+  quantity: string | number;
+  purchase_price: string | number;
+  current_price: string | number;
+  profit_loss: string | number;
   currency: string;
-  property_location?: string;
-  property_image?: string;
+  property_location?: string | null;
+  property_image?: string | null;
+  roi_percent?: string | number | null;
+  strategy?: string | null;
+  duration_months?: number | null;
   invested_amount: number;
   market_value: number;
-  profit_loss: number;
   status: string;
   created_at: string;
 };
@@ -3160,13 +3629,33 @@ function Estate() {
   const orders = data?.orders ?? [];
   const holdings = data?.investments ?? [];
 
-  const closedProjects = orders.filter((order) =>
+  const closedOrders = orders.filter((order) =>
     ["rejected", "cancelled", "completed", "closed"].includes(
       order.status.toLowerCase(),
     ),
   );
 
-  const openProjects = data?.projects ?? [];
+  const pendingOrders = orders.filter(
+    (order) => order.status.toLowerCase() === "pending",
+  );
+
+  const openProjects = (data?.projects ?? []).filter(
+    (project) => project.status === "open",
+  );
+
+  const reviewedOrders = orders.filter(
+    (order) =>
+      !["pending", "processing", "under_review"].includes(
+        order.status.toLowerCase(),
+      ),
+  );
+  const closedListings = (data?.projects ?? []).filter(
+    (project) => project.status === "closed" || project.status === "archived",
+  );
+
+  const activeInvestments = holdings.filter(
+    (investment) => investment.status.toLowerCase() === "active",
+  );
 
   const statusClass = (status: string) => `ref-status ${status.toLowerCase()}`;
 
@@ -3316,7 +3805,7 @@ function Estate() {
                         className="ref-blue"
                         onClick={() => {
                           setInvesting(project);
-                          setAmount(project.min_amount);
+                          setAmount(String(project.min_amount));
                         }}
                       >
                         Invest now
@@ -3331,89 +3820,411 @@ function Estate() {
       )}
 
       {tab === "Closed" && (
-        <div className="estate-history">
-          <h3>Closed requests</h3>
+        <div className="estate-closed-section">
+          <div className="ref-subheading">
+            <strong>Closed investment opportunities</strong>
+            <span className="ref-muted">
+              {closedListings.length} properties
+            </span>
+          </div>
 
-          {!closedProjects.length ? (
+          {closedListings.length === 0 && closedOrders.length === 0 ? (
             <p className="ref-empty">
-              No closed or rejected investment requests found.
+              No closed properties or investment requests found.
             </p>
           ) : (
-            closedProjects.map((order) => (
-              <article className="estate-history-row" key={order.id}>
-                <div>
-                  <strong>{order.project_name || order.asset_name}</strong>
-                  <small>{order.created_at}</small>
+            <>
+              {closedListings.length > 0 && (
+                <div className="ref-products">
+                  {closedListings.map((project) => (
+                    <article
+                      className="ref-project"
+                      key={`closed-project-${project.id}`}
+                    >
+                      <div className="ref-project-image">
+                        {project.image ? (
+                          <img
+                            src={project.image}
+                            alt={project.name}
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className="estate-image-placeholder">
+                            <Building2 size={38} />
+                          </div>
+                        )}
+
+                        <span className="estate-closed-label">
+                          {project.status.toUpperCase()}
+                        </span>
+                      </div>
+
+                      <div className="ref-project-body">
+                        <strong>{project.name}</strong>
+
+                        {project.location && (
+                          <p className="estate-location">
+                            <MapPin size={13} />
+                            {project.location}
+                          </p>
+                        )}
+
+                        <p>{project.description}</p>
+
+                        <div className="ref-project-stats">
+                          <div>
+                            <span>Minimum</span>
+                            <strong>
+                              {money(project.min_amount, project.currency)}
+                            </strong>
+                          </div>
+
+                          <div>
+                            <span>Stated ROI</span>
+                            <strong>
+                              {Number(project.roi_percent).toFixed(2)}%
+                            </strong>
+                          </div>
+
+                          <div>
+                            <span>Strategy</span>
+                            <strong>{project.strategy || "—"}</strong>
+                          </div>
+                        </div>
+
+                        <div className="estate-closed-message">
+                          This investment opportunity is currently unavailable.
+                        </div>
+                      </div>
+                    </article>
+                  ))}
                 </div>
+              )}
 
-                <strong>{money(order.total_amount, order.currency)}</strong>
+              {closedOrders.length > 0 && (
+                <>
+                  <div className="ref-subheading">
+                    <strong>Your closed requests</strong>
+                    <span className="ref-muted">
+                      {closedOrders.length} requests
+                    </span>
+                  </div>
 
-                <span className={statusClass(order.status)}>
-                  {order.status}
-                </span>
-              </article>
-            ))
+                  <div className="ref-products">
+                    {closedOrders.map((order) => (
+                      <article
+                        className="ref-project estate-closed-card"
+                        key={`closed-order-${order.id}`}
+                      >
+                        <div className="ref-project-image">
+                          {order.project_image ? (
+                            <img
+                              src={order.project_image}
+                              alt={order.project_name || order.asset_name}
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div className="estate-image-placeholder">
+                              <Building2 size={38} />
+                            </div>
+                          )}
+
+                          <span className="estate-closed-label">
+                            {order.status.toUpperCase()}
+                          </span>
+                        </div>
+
+                        <div className="ref-project-body">
+                          <strong>
+                            {order.project_name || order.asset_name}
+                          </strong>
+
+                          {order.project_location && (
+                            <p className="estate-location">
+                              <MapPin size={13} />
+                              {order.project_location}
+                            </p>
+                          )}
+
+                          <p>
+                            {order.project_description ||
+                              "Your investment request for this property."}
+                          </p>
+
+                          <div className="ref-project-stats">
+                            <div>
+                              <span>Requested amount</span>
+                              <strong>
+                                {money(order.total_amount, order.currency)}
+                              </strong>
+                            </div>
+
+                            <div>
+                              <span>Stated ROI</span>
+                              <strong>
+                                {order.project_roi != null
+                                  ? `${Number(order.project_roi).toFixed(2)}%`
+                                  : "—"}
+                              </strong>
+                            </div>
+
+                            <div>
+                              <span>Duration</span>
+                              <strong>
+                                {order.project_duration_months
+                                  ? `${order.project_duration_months} months`
+                                  : "Not specified"}
+                              </strong>
+                            </div>
+                          </div>
+
+                          <div className="estate-order-meta">
+                            <small>
+                              Request #{order.id} ·{" "}
+                              {new Date(order.created_at).toLocaleDateString()}
+                            </small>
+
+                            <span className={statusClass(order.status)}>
+                              {order.status}
+                            </span>
+                          </div>
+
+                          {order.admin_note && (
+                            <div className="estate-admin-note">
+                              <strong>Administrator's note</strong>
+                              <p>{order.admin_note}</p>
+                            </div>
+                          )}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
           )}
         </div>
       )}
 
       {tab === "Your investments" && (
-        <div className="estate-history">
-          <h3>Your investment activity</h3>
+        <div className="estate-portfolio">
+          <div className="estate-portfolio-heading">
+            <div>
+              <h3>My investment portfolio</h3>
+              <p>
+                Track your property holdings, returns and investment requests.
+              </p>
+            </div>
 
-          {!orders.length && !holdings.length ? (
-            <p className="ref-empty">
-              You have not made any investment requests yet.
-            </p>
-          ) : (
-            <>
-              {orders.map((order) => (
-                <article
-                  className="estate-history-row"
-                  key={`order-${order.id}`}
-                >
-                  <div>
-                    <strong>{order.project_name || order.asset_name}</strong>
-                    <small>
-                      Request #{order.id} · {order.created_at}
-                    </small>
-                    {order.admin_note && (
-                      <small>Admin note: {order.admin_note}</small>
-                    )}
-                  </div>
+            <span className="estate-count">
+              {holdings.length} {holdings.length === 1 ? "holding" : "holdings"}
+            </span>
+          </div>
 
-                  <strong>{money(order.total_amount, order.currency)}</strong>
+          {/* PORTFOLIO HOLDINGS */}
+          <section className="estate-portfolio-section">
+            <div className="estate-section-heading">
+              <div>
+                <h4>Active investments</h4>
+                <p>Properties currently held in your portfolio.</p>
+              </div>
+              <span>{holdings.length}</span>
+            </div>
 
-                  <span className={statusClass(order.status)}>
-                    {order.status}
-                  </span>
-                </article>
-              ))}
+            {!holdings.length ? (
+              <div className="estate-portfolio-empty">
+                <strong>No active investments yet</strong>
+                <p>
+                  Once an investment request is approved and processed, your
+                  property holdings will appear here.
+                </p>
+                <button type="button" onClick={() => setTab("Open")}>
+                  Explore projects
+                </button>
+              </div>
+            ) : (
+              <div className="estate-holdings-grid">
+                {holdings.map((investment) => {
+                  const profit = Number(investment.profit_loss || 0);
+                  const isProfit = profit >= 0;
 
-              {holdings.map((investment) => (
-                <article
-                  className="estate-history-row"
-                  key={`holding-${investment.id}`}
-                >
-                  <div>
-                    <strong>{investment.asset_name}</strong>
-                    <small>
-                      {investment.property_location || "Investment holding"}
-                    </small>
-                    <small>Purchased {investment.created_at}</small>
-                  </div>
+                  return (
+                    <article
+                      className="estate-holding-card"
+                      key={investment.id}
+                    >
+                      <div className="estate-holding-top">
+                        <div className="estate-holding-property">
+                          {investment.property_image ? (
+                            <img
+                              src={investment.property_image}
+                              alt={investment.asset_name}
+                            />
+                          ) : (
+                            <div className="estate-holding-placeholder">
+                              <Building2 size={25} />
+                            </div>
+                          )}
 
-                  <strong>
-                    {money(investment.market_value, investment.currency)}
-                  </strong>
+                          <div>
+                            <strong>{investment.asset_name}</strong>
+                            <small>
+                              {investment.property_location ||
+                                "Property investment"}
+                            </small>
+                          </div>
+                        </div>
 
-                  <span className={statusClass(investment.status)}>
-                    {investment.status}
-                  </span>
-                </article>
-              ))}
-            </>
-          )}
+                        <span className={statusClass(investment.status)}>
+                          {investment.status}
+                        </span>
+                      </div>
+
+                      <div className="estate-holding-value">
+                        <span>Current market value</span>
+                        <strong>
+                          {money(investment.market_value, investment.currency)}
+                        </strong>
+                      </div>
+
+                      <div className="estate-holding-stats">
+                        <div>
+                          <span>Amount invested</span>
+                          <strong>
+                            {money(
+                              investment.invested_amount,
+                              investment.currency,
+                            )}
+                          </strong>
+                        </div>
+
+                        <div>
+                          <span>Profit / Loss</span>
+                          <strong
+                            className={
+                              isProfit ? "estate-profit" : "estate-loss"
+                            }
+                          >
+                            {isProfit ? "+" : ""}
+                            {money(profit, investment.currency)}
+                          </strong>
+                        </div>
+                      </div>
+
+                      <div className="estate-holding-footer">
+                        <span>Purchased {investment.created_at}</span>
+                        <span>#{investment.id}</span>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* PENDING REQUESTS */}
+          <section className="estate-portfolio-section">
+            <div className="estate-section-heading">
+              <div>
+                <h4>Pending requests</h4>
+                <p>Investment requests waiting for administrator review.</p>
+              </div>
+              <span>{pendingOrders.length}</span>
+            </div>
+
+            {!pendingOrders.length ? (
+              <div className="estate-compact-empty">
+                You have no pending investment requests.
+              </div>
+            ) : (
+              <div className="estate-activity-list">
+                {pendingOrders.map((order) => (
+                  <article
+                    className="estate-activity-item"
+                    key={`pending-${order.id}`}
+                  >
+                    <div className="estate-activity-icon">
+                      <Building2 size={19} />
+                    </div>
+
+                    <div className="estate-activity-details">
+                      <strong>{order.project_name || order.asset_name}</strong>
+                      <small>
+                        Request #{order.id} · {order.created_at}
+                      </small>
+
+                      {order.admin_note && (
+                        <p className="estate-admin-note">
+                          Admin note: {order.admin_note}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="estate-activity-right">
+                      <strong>
+                        {money(order.total_amount, order.currency)}
+                      </strong>
+                      <span className={statusClass(order.status)}>
+                        {order.status}
+                      </span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* REVIEWED REQUESTS */}
+          <section className="estate-portfolio-section">
+            <div className="estate-section-heading">
+              <div>
+                <h4>Recent activity</h4>
+                <p>Your previously reviewed investment requests.</p>
+              </div>
+              <span>{reviewedOrders.length}</span>
+            </div>
+
+            {!reviewedOrders.length ? (
+              <div className="estate-compact-empty">
+                No reviewed investment requests yet.
+              </div>
+            ) : (
+              <div className="estate-activity-list">
+                {reviewedOrders.map((order) => (
+                  <article
+                    className="estate-activity-item"
+                    key={`reviewed-${order.id}`}
+                  >
+                    <div className="estate-activity-icon">
+                      <Building2 size={19} />
+                    </div>
+
+                    <div className="estate-activity-details">
+                      <strong>{order.project_name || order.asset_name}</strong>
+                      <small>
+                        Request #{order.id} · {order.created_at}
+                      </small>
+
+                      {order.admin_note && (
+                        <p className="estate-admin-note">
+                          Admin note: {order.admin_note}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="estate-activity-right">
+                      <strong>
+                        {money(order.total_amount, order.currency)}
+                      </strong>
+                      <span className={statusClass(order.status)}>
+                        {order.status}
+                      </span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
       )}
 
@@ -3486,7 +4297,7 @@ function Estate() {
               className="ref-blue ref-wide"
               onClick={() => {
                 setInvesting(selected);
-                setAmount(selected.min_amount);
+                setAmount(String(selected.min_amount));
                 setSelected(null);
               }}
             >
@@ -3496,70 +4307,24 @@ function Estate() {
         </div>
       )}
 
-      {investing && (
-        <div
-          className="ref-modal-backdrop"
-          onClick={() => !submitting && setInvesting(null)}
-        >
-          <article
-            className="ref-detail-modal estate-invest-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Submit investment request"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              className="ref-modal-close"
-              disabled={submitting}
-              onClick={() => setInvesting(null)}
-              aria-label="Close investment form"
-            >
-              ×
-            </button>
-
-            <h2>Invest in {investing.name}</h2>
-
-            <p>
-              Minimum investment:{" "}
-              <strong>{money(investing.min_amount, investing.currency)}</strong>
+      {tab === "Your investments" && (
+        <div className="estate-my-investments">
+          {orders.length === 0 && holdings.length === 0 ? (
+            <p className="ref-empty">
+              You have not made any investment requests yet.
             </p>
+          ) : (
+            <>
+              {/* PENDING INVESTMENT REQUESTS */}
 
-            <label>Investment amount ({investing.currency})</label>
-            <input
-              type="number"
-              min={investing.min_amount}
-              step="0.01"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              placeholder="Enter investment amount"
-            />
-
-            <label>Additional information (optional)</label>
-            <textarea
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              placeholder="Add a note about your investment"
-              rows={3}
-            />
-
-            <div className="estate-order-total">
-              <span>Requested investment</span>
-              <strong>{money(amount || 0, investing.currency)}</strong>
-            </div>
-
-            <button
-              className="ref-blue ref-wide"
-              disabled={submitting}
-              onClick={submitInvestment}
-            >
-              {submitting ? "SUBMITTING..." : "SUBMIT INVESTMENT REQUEST"}
-            </button>
-
-            <p className="ref-muted">
-              This submits a request for review. Your account is not charged by
-              this request.
-            </p>
-          </article>
+              {holdings.length > activeInvestments.length && (
+                <p className="ref-muted">
+                  Other investment holdings are not currently active. Contact
+                  support if you need assistance.
+                </p>
+              )}
+            </>
+          )}
         </div>
       )}
     </section>
@@ -5965,35 +6730,9 @@ function ConnectWallet() {
 function Generic({ section }: { section: string }) {
   if (section === "cards") return <VirtualCards />;
 
-  if (section === "referrals") {
-    return (
-      <section className="ref-panel ref-full">
-        <h1>Referral program</h1>
-        <p className="ref-info">
-          Invite your friends to join the platform using your referral code on
-          sign up. Referral figures are illustrative.
-        </p>
-
-        <div className="ref-three-metrics">
-          <div>
-            <span>Your referral balance</span>
-            <strong>$0.00</strong>
-          </div>
-          <div>
-            <span>Friends invited</span>
-            <strong>0</strong>
-          </div>
-          <div>
-            <span>Rewards claimed</span>
-            <strong>$0.00</strong>
-          </div>
-        </div>
-
-        <h3>Referrals</h3>
-        <p className="ref-empty">No referrals yet.</p>
-      </section>
-    );
-  }
+if (section === "referrals") {
+  return <ReferralProgram />;
+}
 
   if (section === "connect-wallet") {
     return <ConnectWallet />;

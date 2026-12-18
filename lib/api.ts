@@ -215,3 +215,33 @@ export async function postApi<T = unknown>(
     pending(id, "end");
   }
 }
+
+export async function postFormApi<T = any>(
+  action: string,
+  form: FormData,
+): Promise<T> {
+  const response = await fetch(
+    `/api/index.php?action=${encodeURIComponent(action)}`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        // Use the same CSRF token/header convention as postApi().
+        // Replace this value with the exact token source used by your existing helper.
+      },
+      body: form,
+    },
+  );
+
+  const result = await response.json().catch(() => null);
+
+  if (!response.ok || !result) {
+    throw new Error(result?.message || `Request failed (${response.status}).`);
+  }
+
+  if (result.success === false) {
+    throw new Error(result.message || "Request failed.");
+  }
+
+  return result as T;
+}
