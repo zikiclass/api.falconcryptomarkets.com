@@ -27,13 +27,15 @@ export default function AdminIdentityVerification() {
 
   const load = useCallback(async () => {
     setLoading(true);
+
     try {
-      const response = await getApi<any>(
-        `admin_identity_verifications&status=${encodeURIComponent(status)}`,
-      );
+      const response = await getApi<any>("admin_identity_verifications", {
+        status,
+      });
 
       const result = response?.data ?? response;
-      setRows(result?.verifications ?? []);
+
+      setRows(Array.isArray(result?.verifications) ? result.verifications : []);
     } catch (error: any) {
       Swal.fire(
         "Unable to load",
@@ -53,10 +55,79 @@ export default function AdminIdentityVerification() {
     return `/api/index.php?action=admin_identity_document&id=${id}&file=${file}`;
   }
 
-  async function viewDocument(id: number, file: string) {
-    // The document endpoint checks the admin session.
-    // Open the protected endpoint in a separate browser tab.
-    window.open(documentUrl(id, file), "_blank", "noopener,noreferrer");
+  async function viewDocument(id: number, file: "front" | "back" | "selfie") {
+    Swal.fire({
+      title: "Loading document...",
+      allowOutsideClick: false,
+      didOpen: () => Swal.showLoading(),
+    });
+
+    try {
+      const response = await fetch(
+        `/api/index.php?action=admin_identity_document&id=${id}&file=${file}`,
+        {
+          method: "GET",
+          credentials: "include",
+          cache: "no-store",
+        },
+      );
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => null);
+
+        throw new Error(
+          error?.error ||
+            error?.message ||
+            "Unable to load verification document.",
+        );
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+
+      const isPdf = blob.type === "application/pdf";
+
+      await Swal.fire({
+        title: `${file.charAt(0).toUpperCase() + file.slice(1)} document`,
+        html: isPdf
+          ? `
+          <iframe
+            src="${url}"
+            style="width:100%;height:65vh;border:0;border-radius:10px;"
+          ></iframe>
+        `
+          : `
+          <img
+            src="${url}"
+            alt="${file} verification document"
+            style="
+              display:block;
+              max-width:100%;
+              max-height:65vh;
+              margin:auto;
+              object-fit:contain;
+              border-radius:10px;
+            "
+          />
+        `,
+        width: "800px",
+        showCloseButton: true,
+        showConfirmButton: false,
+        background: "#ffffff",
+        customClass: {
+          popup: "kyc-document-popup",
+        },
+        didClose: () => {
+          URL.revokeObjectURL(url);
+        },
+      });
+    } catch (error: any) {
+      Swal.fire(
+        "Unable to open document",
+        error?.message || "Something went wrong.",
+        "error",
+      );
+    }
   }
 
   async function review(
@@ -187,13 +258,15 @@ export default function AdminIdentityVerification() {
                   <td>
                     <div className="kyc-document-actions">
                       <button onClick={() => viewDocument(row.id, "front")}>
-                        Front
+                        <i className="fa fa-id-card" /> Front
                       </button>
+
                       <button onClick={() => viewDocument(row.id, "back")}>
-                        Back
+                        <i className="fa fa-id-card-o" /> Back
                       </button>
+
                       <button onClick={() => viewDocument(row.id, "selfie")}>
-                        Selfie
+                        <i className="fa fa-user" /> Selfie
                       </button>
                     </div>
                   </td>

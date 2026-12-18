@@ -24,6 +24,7 @@ import LanguageSwitcher from "./LanguageSwitcher";
 import { getApi, postApi, type User } from "../lib/api";
 import { navigate } from "../lib/navigation";
 import { money, useSandbox } from "./SandboxContext";
+import IdentityVerification from "./IdentityVerification";
 type Note = {
   id: number;
   type: string;
@@ -53,6 +54,7 @@ export default function RealHeader({
   user: User;
   section: string;
 }) {
+  const [verificationOpen, setVerificationOpen] = useState(false);
   const { summary, mode, setMode, walletTotal } = useSandbox();
   const [profile, setProfile] = useState(false),
     [account, setAccount] = useState(false),
@@ -68,7 +70,52 @@ export default function RealHeader({
   const [demoWallets, setDemoWallets] = useState<WalletBalance[]>([]);
   const [demoWalletLoading, setDemoWalletLoading] = useState(false);
   const [walletLoading, setWalletLoading] = useState(true);
+  type VerificationStatus = "none" | "pending" | "approved" | "rejected";
 
+  const [verificationStatus, setVerificationStatus] =
+    useState<VerificationStatus>("none");
+
+  const [verificationLoading, setVerificationLoading] = useState(true);
+
+  const loadVerificationStatus = useCallback(async () => {
+    setVerificationLoading(true);
+
+    try {
+      const response: any = await getApi("my_identity_verification");
+
+      const result = response?.data ?? response;
+
+      const status = String(
+        result?.verification?.status ?? result?.status ?? "none",
+      ).toLowerCase();
+
+      if (
+        status === "pending" ||
+        status === "approved" ||
+        status === "rejected"
+      ) {
+        setVerificationStatus(status);
+      } else {
+        setVerificationStatus("none");
+      }
+    } catch (error) {
+      console.error("Unable to load verification status:", error);
+    } finally {
+      setVerificationLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadVerificationStatus();
+
+    const refresh = () => void loadVerificationStatus();
+
+    window.addEventListener("verification:refresh", refresh);
+
+    return () => {
+      window.removeEventListener("verification:refresh", refresh);
+    };
+  }, [loadVerificationStatus]);
   const loadWalletBalances = useCallback(async () => {
     setWalletLoading(true);
 
@@ -507,24 +554,69 @@ export default function RealHeader({
             </button>
           </div>
           <div className="profile-body">
-            <div className="verify-box">
+            <div className={`verify-box verification-${verificationStatus}`}>
               <div>
                 <span className="verify-symbol">
-                  <ShieldCheck size={19} />
+                  {verificationStatus === "approved" ? (
+                    <ShieldCheck size={19} />
+                  ) : (
+                    <ShieldCheck size={19} />
+                  )}
                 </span>
+
                 <span>
                   <strong>Verification</strong>
-                  <small>Confirm your identity</small>
+
+                  <small>
+                    {verificationLoading
+                      ? "Checking verification status..."
+                      : verificationStatus === "approved"
+                        ? "Your identity has been verified"
+                        : verificationStatus === "pending"
+                          ? "Your documents are being reviewed"
+                          : verificationStatus === "rejected"
+                            ? "Your verification was rejected"
+                            : "Confirm your identity"}
+                  </small>
                 </span>
               </div>
-              <button
-                onClick={() => {
-                  setProfile(false);
-                  window.dispatchEvent(new Event("verification:open"));
-                }}
-              >
-                Verify now
-              </button>
+
+              {!verificationLoading && (
+                <>
+                  {verificationStatus === "approved" ? (
+                    <span className="verification-result approved">
+                      <Check size={15} />
+                      Verified
+                    </span>
+                  ) : verificationStatus === "pending" ? (
+                    <span className="verification-result pending">Pending</span>
+                  ) : verificationStatus === "rejected" ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfile(false);
+                        setAccount(false);
+                        setOpen(false);
+                        setVerificationOpen(true);
+                      }}
+                    >
+                      Resubmit
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfile(false);
+                        setAccount(false);
+                        setOpen(false);
+                        setVerificationOpen(true);
+                      }}
+                    >
+                      Verify now
+                    </button>
+                  )}
+                </>
+              )}
             </div>
             <div className="profile-label">Quick links</div>
             <div className="profile-links">
@@ -619,6 +711,39 @@ export default function RealHeader({
             <button className="primary-btn upgrade-request" disabled>
               Request upgrade
             </button>
+          </section>
+        </div>
+      )}
+      {verificationOpen && (
+        <div
+          className="verification-modal-overlay"
+          onClick={() => setVerificationOpen(false)}
+        >
+          <section
+            className="verification-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Identity verification"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="verification-modal-header">
+              <div>
+                <strong>Identity Verification</strong>
+                <small>Verify your identity to secure your account.</small>
+              </div>
+
+              <button
+                type="button"
+                aria-label="Close verification"
+                onClick={() => setVerificationOpen(false)}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="verification-modal-body">
+              <IdentityVerification />
+            </div>
           </section>
         </div>
       )}

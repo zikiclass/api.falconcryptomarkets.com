@@ -4,6 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import { getApi, postFormApi } from "../lib/api";
 
+type CustomerProfile = {
+  user_id: number;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string | null;
+  country_code: string | null;
+};
+
 type Verification = {
   id: number;
   document_type: string;
@@ -23,6 +32,7 @@ const documentTypes = [
 ];
 
 export default function IdentityVerification() {
+  const [profile, setProfile] = useState<CustomerProfile | null>(null);
   const [verification, setVerification] = useState<Verification | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -36,16 +46,38 @@ export default function IdentityVerification() {
   const [front, setFront] = useState<File | null>(null);
   const [back, setBack] = useState<File | null>(null);
   const [selfie, setSelfie] = useState<File | null>(null);
-
   const load = useCallback(async () => {
     try {
       const response = await getApi<any>("my_identity_verification");
-      const result = response?.data ?? response;
-      setVerification(result?.verification ?? null);
+
+      // Handle possible API response wrappers.
+      let result = response;
+
+      if (result?.data) {
+        result = result.data;
+      }
+
+      if (result?.data?.profile || result?.data?.verification) {
+        result = result.data;
+      }
+
+      const customer = result?.profile ?? null;
+      const existing = result?.verification ?? null;
+
+      setProfile(customer);
+      setVerification(existing);
+
+      setFirstName(existing?.first_name || customer?.first_name || "");
+
+      setLastName(existing?.last_name || customer?.last_name || "");
+
+      setCountry(existing?.country_code || customer?.country_code || "NG");
     } catch (error: any) {
+      console.error("Identity verification loading error:", error);
+
       Swal.fire(
         "Unable to load",
-        error?.message || "Unable to load verification status.",
+        error?.message || "Unable to load verification information.",
         "error",
       );
     } finally {
@@ -215,24 +247,22 @@ export default function IdentityVerification() {
           <div className="kyc-grid">
             <label>
               First name
-              <input
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
-                maxLength={100}
-                required
-              />
+              <input value={firstName} readOnly required />
             </label>
 
             <label>
               Last name
-              <input
-                value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
-                maxLength={100}
-                required
-              />
+              <input value={lastName} readOnly required />
+            </label>
+            <label>
+              Email address
+              <input type="email" value={profile?.email || ""} readOnly />
             </label>
 
+            <label>
+              Phone number
+              <input value={profile?.phone || ""} readOnly />
+            </label>
             <label>
               Document type
               <select

@@ -220,28 +220,72 @@ export async function postFormApi<T = any>(
   action: string,
   form: FormData,
 ): Promise<T> {
-  const response = await fetch(
-    `/api/index.php?action=${encodeURIComponent(action)}`,
-    {
+  const id = ++sequence;
+  pending(id, "start");
+
+  try {
+    // Obtain the same CSRF token used by ordinary POST requests.
+    const csrfResponse = await getApi<{ csrf: string }>("csrf");
+    const csrf = csrfResponse?.csrf;
+
+    if (!csrf) {
+      throw new ApiError(
+        403,
+        "Unable to obtain the security token. Refresh the page and try again.",
+      );
+    }
+
+    const response = await fetch(root + encodeURIComponent(action), {
       method: "POST",
-      credentials: "include",
+      credentials: "same-origin",
       headers: {
-        // Use the same CSRF token/header convention as postApi().
-        // Replace this value with the exact token source used by your existing helper.
+        "X-CSRF-Token": csrf,
       },
+      // Do not set Content-Type manually.
+      // The browser must generate the multipart boundary.
       body: form,
-    },
-  );
+    });
 
-  const result = await response.json().catch(() => null);
+    const rawResponse = await response.text();
+    let body: any;
 
-  if (!response.ok || !result) {
-    throw new Error(result?.message || `Request failed (${response.status}).`);
+    try {
+      body = rawResponse ? JSON.parse(rawResponse) : {};
+    } catch {
+      console.error(`Invalid API response [${action}]:`, rawResponse);
+
+      throw new ApiError(
+        response.status,
+        "The PHP API returned an invalid response.",
+      );
+    }
+
+    if (!response.ok) {
+      const message =
+        (typeof body.error === "string" && body.error.trim()) ||
+        (typeof body.message === "string" && body.message.trim()) ||
+        "Request failed. Please try again.";
+
+      throw new ApiError(response.status, message);
+    }
+
+    if (body.success === false || body.status === "error") {
+      throw new ApiError(
+        response.status,
+        body.error || body.message || "The upload failed.",
+      );
+    }
+
+    notify("success", body.message || "Documents submitted successfully.");
+
+    return body as T;
+  } catch (error) {
+    const apiError =
+      error instanceof Error ? error : new Error("Unable to submit documents.");
+
+    notify("error", apiError.message);
+    throw apiError;
+  } finally {
+    pending(id, "end");
   }
-
-  if (result.success === false) {
-    throw new Error(result.message || "Request failed.");
-  }
-
-  return result as T;
 }
