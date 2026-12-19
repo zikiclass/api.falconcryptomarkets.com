@@ -7,6 +7,8 @@ import { AdminInvestmentsPanel } from "./AdminInvestmentsPanel";
 import { AdminEstatePanel } from "./AdminEstatePanel";
 import AdminReferralManager from "./AdminReferralManager";
 import AdminIdentityVerification from "./AdminIdentityVerification";
+import AdminAccountLevels from "./AdminAccountLevels";
+import AdminTradeManager from "./AdminTradeManager";
 
 import Swal from "sweetalert2";
 const tabs = [
@@ -14,6 +16,7 @@ const tabs = [
   "Referrals",
   "Payments",
   "Verifications",
+  "Account Levels",
   "Withdrawals",
   "Experts",
   "Trades",
@@ -6292,6 +6295,14 @@ export default function AdminPreview() {
       ) : tab === "Verifications" ? (
         <section className="ref-panel ref-full admin-ref-panel">
           <AdminIdentityVerification />
+        </section>
+      ) : tab === "Account Levels" ? (
+        <section className="ref-panel ref-full admin-ref-panel">
+          <AdminAccountLevels />
+        </section>
+      ) : tab === "Trades" ? (
+        <section className="ref-panel ref-full admin-ref-panel">
+          <AdminTradeManager />
         </section>
       ) : (
         <section className="ref-panel ref-full admin-ref-panel">

@@ -19,7 +19,16 @@ import {
   BriefcaseBusiness,
   Gem,
   Star,
+  Crown,
+  LockKeyhole,
+  RefreshCw,
 } from "lucide-react";
+import {
+  type AccountLevel,
+  type AccountLevelResponse,
+  levelMoney,
+} from "../lib/account-levels";
+
 import LanguageSwitcher from "./LanguageSwitcher";
 import { getApi, postApi, type User } from "../lib/api";
 import { navigate } from "../lib/navigation";
@@ -38,13 +47,31 @@ type WalletBalance = {
   currency: string;
   balance: string | number;
 };
-const levels = [
-  ["Starter", "$150,000", "◆"],
-  ["Bronze", "$300,000", "◆"],
-  ["Silver", "$500,000", "✦"],
-  ["Gold", "$1,000,000", "★"],
-  ["VIP", "$5,000,000", "◆"],
-];
+type AccountSummary = {
+  total_deposits: number | string;
+  total_withdrawals: number | string;
+  total_profits: number | string | null;
+  total_trades: number | string | null;
+  currency: string;
+  mode: "real" | "demo";
+  deposits_by_currency: Record<string, number>;
+  withdrawals_by_currency: Record<string, number>;
+  profits_available: boolean;
+  trades_available: boolean;
+};
+
+const emptyAccountSummary: AccountSummary = {
+  total_deposits: 0,
+  total_withdrawals: 0,
+  total_profits: null,
+  total_trades: null,
+  currency: "USD",
+  mode: "real",
+  deposits_by_currency: {},
+  withdrawals_by_currency: {},
+  profits_available: false,
+  trades_available: false,
+};
 export default function RealHeader({
   openMenu,
   user,
@@ -59,7 +86,6 @@ export default function RealHeader({
   const [profile, setProfile] = useState(false),
     [account, setAccount] = useState(false),
     [upgrade, setUpgrade] = useState(false),
-    [level, setLevel] = useState("VIP"),
     [open, setOpen] = useState(false),
     [message, setMessage] = useState(""),
     [notes, setNotes] = useState<Note[]>([]),
@@ -71,6 +97,121 @@ export default function RealHeader({
   const [demoWalletLoading, setDemoWalletLoading] = useState(false);
   const [walletLoading, setWalletLoading] = useState(true);
   type VerificationStatus = "none" | "pending" | "approved" | "rejected";
+
+  const [accountLevels, setAccountLevels] = useState<AccountLevel[]>([]);
+
+  const [currentLevel, setCurrentLevel] = useState<AccountLevel | null>(null);
+
+  const [expandedLevel, setExpandedLevel] = useState<number | null>(null);
+
+  const [levelLoading, setLevelLoading] = useState(true);
+
+  const [levelError, setLevelError] = useState("");
+
+  const [accountSummary, setAccountSummary] =
+    useState<AccountSummary>(emptyAccountSummary);
+
+  const [summaryLoading, setSummaryLoading] = useState(true);
+  const [summaryError, setSummaryError] = useState("");
+
+  const loadAccountSummary = useCallback(async () => {
+    setSummaryLoading(true);
+    setSummaryError("");
+
+    try {
+      const response = await getApi<any>("my_account_summary", {
+        mode,
+      });
+
+      const result = response?.data ?? response;
+      const accountData = result?.summary ?? result;
+
+      if (!accountData) {
+        throw new Error("Invalid account summary response.");
+      }
+
+      setAccountSummary(accountData);
+    } catch (error) {
+      console.error("Account summary error:", error);
+
+      setAccountSummary({
+        ...emptyAccountSummary,
+        mode,
+      });
+
+      setSummaryError(
+        error instanceof Error
+          ? error.message
+          : "Unable to load account summary.",
+      );
+    } finally {
+      setSummaryLoading(false);
+    }
+  }, [mode]);
+  useEffect(() => {
+    void loadAccountSummary();
+
+    const refresh = () => void loadAccountSummary();
+
+    window.addEventListener("account-summary:refresh", refresh);
+    window.addEventListener("wallet:refresh", refresh);
+    window.addEventListener("focus", refresh);
+
+    const interval = window.setInterval(refresh, 60000);
+
+    return () => {
+      window.clearInterval(interval);
+
+      window.removeEventListener("account-summary:refresh", refresh);
+      window.removeEventListener("wallet:refresh", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [loadAccountSummary]);
+  const loadAccountLevel = useCallback(async () => {
+    setLevelLoading(true);
+    setLevelError("");
+
+    try {
+      const response = await getApi<
+        AccountLevelResponse & {
+          data?: AccountLevelResponse;
+        }
+      >("my_account_level");
+
+      const result = response.data ?? response;
+
+      setAccountLevels(Array.isArray(result.levels) ? result.levels : []);
+
+      setCurrentLevel(result.current_level ?? null);
+    } catch (error) {
+      console.error("Account level error:", error);
+
+      setLevelError(
+        error instanceof Error
+          ? error.message
+          : "Unable to load account levels.",
+      );
+    } finally {
+      setLevelLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadAccountLevel();
+
+    const refresh = () => void loadAccountLevel();
+
+    window.addEventListener("account-level:refresh", refresh);
+    window.addEventListener("focus", refresh);
+
+    const interval = window.setInterval(refresh, 60000);
+
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("account-level:refresh", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [loadAccountLevel]);
 
   const [verificationStatus, setVerificationStatus] =
     useState<VerificationStatus>("none");
@@ -315,11 +456,44 @@ export default function RealHeader({
       .map((x) => x[0])
       .join("")
       .toUpperCase() || "U";
+  const formatSummaryMoney = (value: number | string | null | undefined) => {
+    if (value == null) return "—";
+
+    const amount = Number(value);
+
+    if (!Number.isFinite(amount)) return "—";
+
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: accountSummary.currency || "USD",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  };
+
   const values = [
-    ["Total Deposits", mode === "real" ? "$318,721.6161" : "$0.00"],
-    ["Total Withdrawals", mode === "real" ? "$1,435,219.6604" : "$0.00"],
-    ["Total Profits", mode === "real" ? "$1,448,287.00" : "$0.00"],
-    ["Total trades", mode === "real" ? "29" : "0"],
+    [
+      "Total Deposits",
+      mode === "demo" ? "—" : formatSummaryMoney(accountSummary.total_deposits),
+    ],
+    [
+      "Total Withdrawals",
+      mode === "demo"
+        ? "—"
+        : formatSummaryMoney(accountSummary.total_withdrawals),
+    ],
+    [
+      "Total Profits",
+      accountSummary.profits_available
+        ? formatSummaryMoney(accountSummary.total_profits)
+        : "—",
+    ],
+    [
+      "Total Trades",
+      accountSummary.trades_available && accountSummary.total_trades != null
+        ? Number(accountSummary.total_trades).toLocaleString("en-US")
+        : "—",
+    ],
   ];
 
   return (
@@ -523,14 +697,29 @@ export default function RealHeader({
       )}
       {profile && (
         <aside className="profile-popover" aria-label="Your account">
-          <div className="vip-profile-head">
+          <div
+            className="vip-profile-head"
+            style={{
+              background: `linear-gradient(
+      135deg,
+      ${currentLevel?.color || "#64748b"} 0%,
+      color-mix(in srgb, ${currentLevel?.color || "#64748b"} 65%, #0f172a) 100%
+    )`,
+              borderColor: currentLevel?.color || "#64748b",
+              color: "#ffffff",
+            }}
+          >
             <div className="profile-avatar">{initials}</div>
+
             <div className="profile-person">
               <strong data-user-content>{user.name}</strong>
+
               <small data-user-content>{user.email}</small>
+
               <small>
                 UID: {user.id}{" "}
                 <button
+                  type="button"
                   aria-label="Copy user ID"
                   onClick={() => {
                     void navigator.clipboard?.writeText(String(user.id));
@@ -542,15 +731,24 @@ export default function RealHeader({
                 </button>
               </small>
             </div>
-            <span className="vip-shine">VIP</span>
+
+            <span className="vip-shine">
+              <Crown size={13} />
+
+              {levelLoading ? "..." : currentLevel?.name || "Starter"}
+            </span>
+
             <button
+              type="button"
               className="upgrade-link"
               onClick={() => {
                 setUpgrade(true);
                 setProfile(false);
+                setExpandedLevel(currentLevel?.id ?? null);
+                void loadAccountLevel();
               }}
             >
-              Upgrade <ChevronRight size={14} />
+              Account levels <ChevronRight size={14} />
             </button>
           </div>
           <div className="profile-body">
@@ -638,15 +836,33 @@ export default function RealHeader({
               </button>
             </div>
             <div className="profile-label summary-label">
-              Account Summary <small>· illustrative</small>
+              Account Summary
+              <small> · {mode === "real" ? "Real" : "Demo"}</small>
             </div>
+
             <div className="profile-summary">
-              {values.map(([name, value]) => (
-                <div key={name}>
-                  <span>{name}</span>
-                  <strong>{value}</strong>
+              {summaryLoading ? (
+                <p>Loading account summary...</p>
+              ) : summaryError ? (
+                <div className="summary-error">
+                  <p role="alert">{summaryError}</p>
+
+                  <button
+                    type="button"
+                    onClick={() => void loadAccountSummary()}
+                  >
+                    <RefreshCw size={14} />
+                    Retry
+                  </button>
                 </div>
-              ))}
+              ) : (
+                values.map(([name, value]) => (
+                  <div key={name}>
+                    <span>{name}</span>
+                    <strong>{value}</strong>
+                  </div>
+                ))
+              )}
             </div>
             {message && <p role="status">{message}</p>}
           </div>
@@ -655,62 +871,142 @@ export default function RealHeader({
       {upgrade && (
         <div className="upgrade-overlay" onClick={() => setUpgrade(false)}>
           <section
-            className="upgrade-modal"
+            className="upgrade-modal account-level-modal"
             role="dialog"
             aria-modal="true"
-            aria-label="Account upgrade"
+            aria-label="Account levels"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="upgrade-head">
-              <strong>Account upgrade</strong>
+              <div className="level-modal-heading">
+                <span className="level-heading-icon">
+                  <Crown size={22} />
+                </span>
+
+                <div>
+                  <strong>Account levels</strong>
+                  <small>Manage your account tier</small>
+                </div>
+              </div>
+
               <button
-                aria-label="Close upgrade"
+                type="button"
+                aria-label="Close account levels"
                 onClick={() => setUpgrade(false)}
               >
-                <X size={18} />
+                <X size={19} />
               </button>
             </div>
-            <p>
-              Upgrade your account now to enjoy premium perks, increased maximum
-              balance, and additional features
-            </p>
-            <small>Levels</small>
-            <div className="level-list">
-              {levels.map(([name, value, icon]) => (
+
+            {levelLoading ? (
+              <p>Loading account levels...</p>
+            ) : levelError ? (
+              <div className="level-error">
+                <p>{levelError}</p>
+
+                <button onClick={() => void loadAccountLevel()}>
+                  <RefreshCw size={14} /> Retry
+                </button>
+              </div>
+            ) : (
+              <>
                 <div
-                  key={name}
-                  className={"level-card " + (level === name ? "selected" : "")}
+                  className="current-level-card"
+                  style={{
+                    borderColor: currentLevel?.color || "#64748b",
+                  }}
                 >
-                  <button onClick={() => setLevel(level === name ? "" : name)}>
-                    <span className={"level-icon " + name.toLowerCase()}>
-                      {icon}
-                    </span>
-                    {name}
-                    {name === "VIP" && (
-                      <span className="current-level">Your current level</span>
-                    )}
-                    <span className="level-spacer" />
-                    {name === "VIP" && (
-                      <span className="level-percent">100%</span>
-                    )}
-                    {level === name ? (
-                      <ChevronUp size={15} />
-                    ) : (
-                      <ChevronDown size={15} />
-                    )}
-                  </button>
-                  {level === name && (
-                    <div className="level-detail">
-                      <span>Maximum account balance</span>
-                      <strong>{value}</strong>
-                    </div>
-                  )}
+                  <div>
+                    <small>Current account level</small>
+
+                    <strong>
+                      <Crown
+                        size={20}
+                        color={currentLevel?.color || "#64748b"}
+                      />
+
+                      {currentLevel?.name || "Not assigned"}
+                    </strong>
+                  </div>
+
+                  <div className="current-level-limit">
+                    <small>Maximum balance</small>
+                    <b>{levelMoney(currentLevel?.max_balance || 0)}</b>
+                  </div>
                 </div>
-              ))}
-            </div>
-            <button className="primary-btn upgrade-request" disabled>
-              Request upgrade
-            </button>
+
+                <div className="level-section-title">Available levels</div>
+
+                <div className="level-list">
+                  {accountLevels.map((item) => {
+                    const isCurrent = item.id === currentLevel?.id;
+                    const isExpanded = expandedLevel === item.id;
+
+                    return (
+                      <div
+                        key={item.id}
+                        className={
+                          "level-card " + (isCurrent ? "selected" : "")
+                        }
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedLevel(isExpanded ? null : item.id)
+                          }
+                          aria-expanded={isExpanded}
+                        >
+                          <span
+                            className="level-icon"
+                            style={{
+                              backgroundColor: item.color,
+                              color: "#fff",
+                            }}
+                          >
+                            <Crown size={16} />
+                          </span>
+
+                          <span>{item.name}</span>
+
+                          {isCurrent && (
+                            <span className="current-level">Current</span>
+                          )}
+
+                          <span className="level-spacer" />
+
+                          {isExpanded ? (
+                            <ChevronUp size={16} />
+                          ) : (
+                            <ChevronDown size={16} />
+                          )}
+                        </button>
+
+                        {isExpanded && (
+                          <div className="level-detail">
+                            <span>Maximum account balance</span>
+
+                            <strong>{levelMoney(item.max_balance)}</strong>
+
+                            {item.description && (
+                              <small>{item.description}</small>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="level-admin-notice">
+                  <LockKeyhole size={15} />
+
+                  <span>
+                    Account levels are assigned by our support team. Contact
+                    support to request a level review.
+                  </span>
+                </div>
+              </>
+            )}
           </section>
         </div>
       )}

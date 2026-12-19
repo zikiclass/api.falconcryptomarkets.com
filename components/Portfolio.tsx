@@ -158,55 +158,160 @@ function Progress({ visible }: { visible: boolean }) {
     </div>
   );
 }
-function Overview({ visible }: { visible: boolean }) {
+type AccountSummary = {
+  total_deposits: number | string;
+  total_withdrawals: number | string;
+  total_profits?: number | string | null;
+  total_trades?: number | string | null;
+  currency?: string;
+  mode?: string;
+  deposits_by_currency?: Record<string, number | string>;
+  withdrawals_by_currency?: Record<string, number | string>;
+  profits_available?: boolean;
+  trades_available?: boolean;
+  allocated_by_currency?: Record<string, number | string>;
+};
+
+function formatAccountAmounts(
+  breakdown: Record<string, number | string> | undefined,
+  total: number | string | undefined,
+  currency = "USD",
+) {
+  const entries = Object.entries(breakdown || {}).filter(
+    ([, amount]) => Number(amount) !== 0,
+  );
+
+  const formatter = (amount: number, code: string) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: code,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+
+  if (entries.length) {
+    return entries
+      .map(([code, amount]) => formatter(Number(amount), code))
+      .join(" / ");
+  }
+
+  return formatter(Number(total || 0), currency);
+}
+function Overview({
+  visible,
+  accountSummary,
+  summaryLoading,
+  verification,
+  verificationLoading,
+}: {
+  visible: boolean;
+  accountSummary: AccountSummary | null;
+  summaryLoading: boolean;
+  verification: IdentityVerification | null;
+  verificationLoading: boolean;
+}) {
   const { summary } = useSandbox();
+
+  const currency = accountSummary?.currency || "USD";
+
+  const deposits = formatAccountAmounts(
+    accountSummary?.deposits_by_currency,
+    accountSummary?.total_deposits,
+    currency,
+  );
+
+  const withdrawals = formatAccountAmounts(
+    accountSummary?.withdrawals_by_currency,
+    accountSummary?.total_withdrawals,
+    currency,
+  );
+
+  const verificationStatus = verification?.status?.toLowerCase();
+  const allocated = formatAccountAmounts(
+    accountSummary?.allocated_by_currency,
+    0,
+    currency,
+  );
+  const verificationLabel =
+    verificationStatus === "approved"
+      ? "Verified"
+      : verificationStatus === "pending"
+        ? "Pending review"
+        : verificationStatus === "rejected"
+          ? "Rejected"
+          : "Not submitted";
+
   const cards = [
-    [
-      "Total deposits",
-      money(summary?.deposits_cents || 0),
-      "Deposit",
-      "deposit",
-      "deposit",
-    ],
-    [
-      "Total withdrawals",
-      money(summary?.withdrawals_cents || 0),
-      "Withdraw",
-      "withdraw",
-      "withdraw",
-    ],
-    [
-      "Allocated",
-      money(summary?.locked_cents || 0),
-      "View",
-      "trade",
-      "investing",
-    ],
-    ["Verification", "Illustrative", "", "verify", "settings"],
-  ] as const;
+    {
+      label: "Total deposits",
+      value: deposits,
+      action: "Deposit",
+      icon: "deposit",
+      path: "deposit",
+      loading: summaryLoading,
+    },
+    {
+      label: "Total withdrawals",
+      value: withdrawals,
+      action: "Withdraw",
+      icon: "withdraw",
+      path: "withdraw",
+      loading: summaryLoading,
+    },
+    {
+      label: "Allocated",
+      value: allocated,
+      action: "View",
+      icon: "trade",
+      path: "investing",
+      loading: summaryLoading,
+    },
+    {
+      label: "Verification",
+      value: verificationLabel,
+      action: verificationStatus === "approved" ? "" : "Verify",
+      icon: "verify",
+      path: "settings",
+      loading: verificationLoading,
+    },
+  ];
+
   return (
     <div className="overview">
       <div className="section-label">Overview</div>
+
       <div className="overview-rows">
-        {cards.map(([label, value, action, icon, path]) => (
-          <div className="overview-row" key={label}>
+        {cards.map((card) => (
+          <div className="overview-row" key={card.label}>
             <div className="overview-label">
               <img
-                src={"/assets/summary/" + icon + ".svg"}
+                src={"/assets/summary/" + card.icon + ".svg"}
                 alt=""
                 width="24"
                 height="24"
               />
-              <span>{label}</span>
+
+              <span>{card.label}</span>
             </div>
-            <strong>{visible || !action ? value : "******"}</strong>
-            {action && <button onClick={() => go(path)}>{action}</button>}
+
+            <strong>
+              {!visible ? "******" : card.loading ? "Loading..." : card.value}
+            </strong>
+
+            {card.action && (
+              <button onClick={() => go(card.path)}>{card.action}</button>
+            )}
           </div>
         ))}
       </div>
     </div>
   );
 }
+type IdentityVerification = {
+  status: "pending" | "approved" | "rejected" | string;
+  admin_note?: string | null;
+  submitted_at?: string | null;
+};
 export default function Portfolio({
   onUnavailable,
   visible,
@@ -226,6 +331,77 @@ export default function Portfolio({
   const [realWallets, setRealWallets] = useState<WalletBalance[]>([]);
   const [demoWallets, setDemoWallets] = useState<WalletBalance[]>([]);
   const [walletLoading, setWalletLoading] = useState(true);
+
+  const [verification, setVerification] = useState<IdentityVerification | null>(
+    null,
+  );
+
+  const [verificationLoading, setVerificationLoading] = useState(true);
+
+  const loadVerification = useCallback(async () => {
+    setVerificationLoading(true);
+
+    try {
+      const response = await getApi<any>("my_identity_verification");
+
+      setVerification(response.data?.verification ?? null);
+    } catch (error) {
+      console.error("Unable to load verification status:", error);
+      setVerification(null);
+    } finally {
+      setVerificationLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadVerification();
+
+    const refresh = () => void loadVerification();
+
+    window.addEventListener("verification:refresh", refresh);
+
+    return () => {
+      window.removeEventListener("verification:refresh", refresh);
+    };
+  }, [loadVerification]);
+  const [accountSummary, setAccountSummary] = useState<AccountSummary | null>(
+    null,
+  );
+
+  const [summaryLoading, setSummaryLoading] = useState(true);
+
+  const loadAccountSummary = useCallback(async () => {
+    setSummaryLoading(true);
+
+    try {
+      const response = await getApi<any>("my_account_summary", {
+        mode,
+      });
+
+      const result = response.data?.summary ?? response.summary;
+
+      setAccountSummary(result || null);
+    } catch (error) {
+      console.error("Unable to load account summary:", error);
+      setAccountSummary(null);
+    } finally {
+      setSummaryLoading(false);
+    }
+  }, [mode]);
+
+  useEffect(() => {
+    void loadAccountSummary();
+
+    const refresh = () => void loadAccountSummary();
+
+    window.addEventListener("account-summary:refresh", refresh);
+    window.addEventListener("wallet:refresh", refresh);
+
+    return () => {
+      window.removeEventListener("account-summary:refresh", refresh);
+      window.removeEventListener("wallet:refresh", refresh);
+    };
+  }, [loadAccountSummary]);
 
   const loadWalletBalances = useCallback(async () => {
     setWalletLoading(true);
@@ -421,7 +597,15 @@ export default function Portfolio({
               <AssetList visible={visible} />
             </div>
           )}
-          {tab === "Overview" && <Overview visible={visible} />}
+          {tab === "Overview" && (
+            <Overview
+              visible={visible}
+              accountSummary={accountSummary}
+              summaryLoading={summaryLoading}
+              verification={verification}
+              verificationLoading={verificationLoading}
+            />
+          )}
           {tab === "Categories" && (
             <div className="mobile-only">
               <Categories />

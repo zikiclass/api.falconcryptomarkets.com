@@ -34,12 +34,12 @@ function pending(id: number, phase: "start" | "end") {
 }
 const success: Record<string, string> = {
   register: "Account created.",
-  login: "Signed in successfully.",
+  login: "Welcome back.",
   logout: "Signed out successfully.",
   profile: "Profile updated.",
   change_password: "Password changed.",
   admin_update_user: "User access updated.",
-  mfa_confirm: "Signed in successfully.",
+  mfa_confirm: "Welcome back.",
   support_create: "Support ticket created.",
   support_reply: "Reply sent.",
   support_status: "Ticket updated.",
@@ -59,7 +59,7 @@ export async function getApi<T>(
           (Object.keys(params).length
             ? "&" + new URLSearchParams(params).toString()
             : ""),
-        { credentials: "same-origin", cache: "no-store" },
+        { credentials: "include", cache: "no-store" },
       );
     } catch {
       throw new ApiError(
@@ -127,7 +127,7 @@ export async function postApi<T = unknown>(
     try {
       response = await fetch(root + encodeURIComponent(action), {
         method: "POST",
-        credentials: "same-origin",
+        credentials: "include",
         headers: {
           "X-CSRF-Token": csrf,
           ...(isFormData ? {} : { "Content-Type": "application/json" }),
@@ -237,7 +237,7 @@ export async function postFormApi<T = any>(
 
     const response = await fetch(root + encodeURIComponent(action), {
       method: "POST",
-      credentials: "same-origin",
+      credentials: "include",
       headers: {
         "X-CSRF-Token": csrf,
       },
