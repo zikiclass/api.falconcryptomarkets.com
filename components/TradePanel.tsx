@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSandbox } from "./SandboxContext";
 import { getApi, postApi } from "../lib/api";
-
+import Swal from "sweetalert2";
 type Trade = {
   id: number;
   reference: string;
+  account_mode?: "real" | "demo";
   asset_type: string;
   symbol: string;
   direction: "buy" | "sell";
@@ -15,12 +16,17 @@ type Trade = {
   leverage: number | string;
   entry_price: number | string;
   current_price: number | string;
+  exit_price?: number | string | null;
+  take_profit?: number | string | null;
+  stop_loss?: number | string | null;
+  duration_seconds: number;
   expires_at: string;
   opened_at: string;
   closed_at?: string | null;
-  outcome?: "profit" | "loss" | "breakeven" | null;
+  result?: "profit" | "loss" | "breakeven" | null;
   pnl_amount: number | string;
   settlement_amount: number | string;
+  admin_note?: string | null;
   status: "open" | "closed" | "cancelled";
 };
 
@@ -78,17 +84,12 @@ export default function TradePanel({
 
   const loadData = useCallback(
     async (quiet = false) => {
-      if (!quiet) {
-        setRefreshing(true);
-      }
+      if (!quiet) setRefreshing(true);
+
+      const walletAction = mode === "demo" ? "my_demo_wallets" : "my_wallets";
 
       try {
-        const walletAction = mode === "demo" ? "my_demo_wallets" : "my_wallets";
-
-        const [walletResponse, tradeResponse] = await Promise.all([
-          getApi<any>(walletAction),
-          getApi<any>("my_trades", { mode }),
-        ]);
+        const walletResponse = await getApi<any>(walletAction);
 
         const walletRows =
           walletResponse?.wallets ??
@@ -96,19 +97,42 @@ export default function TradePanel({
           walletResponse?.data ??
           [];
 
-        const tradeRows =
-          tradeResponse?.trades ?? tradeResponse?.data?.trades ?? [];
-
         setWallets(Array.isArray(walletRows) ? walletRows : []);
-        setTrades(Array.isArray(tradeRows) ? tradeRows : []);
 
         setError("");
       } catch (err: any) {
-        console.error("Falcon trading data loading error:", err);
+        console.error("Wallet loading error:", err);
+        setError(err?.message || "Unable to load wallet balances.");
+      }
 
-        if (!quiet) {
-          setError(err?.message || "Unable to load your trading data.");
+      try {
+        const tradeResponse = await getApi<any>("my_trades", { mode });
+
+        const tradeRows = Array.isArray(tradeResponse)
+          ? tradeResponse
+          : Array.isArray(tradeResponse?.trades)
+            ? tradeResponse.trades
+            : Array.isArray(tradeResponse?.data?.trades)
+              ? tradeResponse.data.trades
+              : Array.isArray(tradeResponse?.data)
+                ? tradeResponse.data
+                : Array.isArray(tradeResponse?.data?.data)
+                  ? tradeResponse.data.data
+                  : null;
+
+        if (!tradeRows) {
+          console.error("Unexpected trades response:", tradeResponse);
+          throw new Error(
+            tradeResponse?.message ||
+              tradeResponse?.error ||
+              "Invalid trades response from server.",
+          );
         }
+
+        setTrades(tradeRows);
+      } catch (err: any) {
+        console.error("Trade loading error:", err);
+        setError(err?.message || "Unable to load your trades.");
       } finally {
         setRefreshing(false);
       }
@@ -148,10 +172,10 @@ export default function TradePanel({
     setError("");
     setMessage("");
 
-    if (mode !== "demo") {
-      setError("Switch to Demo Account before opening a simulated trade.");
-      return;
-    }
+    // if (mode !== "demo") {
+    //   setError("Switch to Demo Account before opening a simulated trade.");
+    //   return;
+    // }
 
     const numericAmount = Number(amount);
     const numericPrice = Number(entryPrice);
@@ -173,7 +197,21 @@ export default function TradePanel({
     }
 
     if (!selectedWallet) {
-      setError(`You do not have a ${currency} demo wallet.`);
+      setError(`You do not have an available ${currency} ${mode} wallet.`);
+      return;
+    }
+
+    if (numericAmount > Number(selectedWallet.balance)) {
+      await Swal.fire({
+        icon: "error",
+        title: "Insufficient Wallet Balance",
+        text: `Insufficient ${mode} wallet balance. Please deposit funds or reduce your trade amount.`,
+        confirmButtonText: "Understood",
+        confirmButtonColor: "#31acee",
+        background: "#101820",
+        color: "#ffffff",
+      });
+
       return;
     }
 
@@ -185,20 +223,31 @@ export default function TradePanel({
     setLoading(true);
 
     try {
-      await postApi("open_trade", {
+      const response = (await postApi("open_trade", {
+        account_mode: mode,
         asset_type: assetType,
-        symbol,
+        symbol: symbol.trim().toUpperCase(),
         direction,
         wallet_currency: currency,
         margin_amount: numericAmount,
         leverage: numericLeverage,
         entry_price: numericPrice,
         duration_seconds: Number(duration),
-        take_profit: takeProfit || null,
-        stop_loss: stopLoss || null,
-      });
+        take_profit: takeProfit ? Number(takeProfit) : null,
+        stop_loss: stopLoss ? Number(stopLoss) : null,
+      })) as {
+        success?: boolean;
+        message?: string;
+        trade?: {
+          id: number;
+          reference: string;
+          status: string;
+        };
+      };
 
-      setMessage("Demo trade opened successfully.");
+      setMessage(
+        response?.message || "Your trade has been opened successfully.",
+      );
 
       await loadData(true);
 
@@ -251,7 +300,10 @@ export default function TradePanel({
           <div className="ft-card-heading">
             <div>
               <h3>Trade position</h3>
-              <p>Configure your simulated trade.</p>
+              <p>
+                Configure your {mode === "demo" ? "demo" : "real account"} trade
+                position.
+              </p>
             </div>
             <span className="ft-live-label">
               <span className="ft-status-dot" />
@@ -411,13 +463,17 @@ export default function TradePanel({
 
           <button
             type="button"
-            disabled={loading || mode !== "demo"}
+            disabled={
+              loading || !selectedWallet || !amount || Number(amount) <= 0
+            }
             onClick={submitTrade}
             className={`ft-submit ${direction === "buy" ? "ft-submit-buy" : "ft-submit-sell"}`}
           >
             {loading
               ? "Opening trade..."
-              : `${direction === "buy" ? "↗ Open Buy" : "↘ Open Sell"} Demo Trade`}
+              : `${direction === "buy" ? "↗ Open Buy" : "↘ Open Sell"} ${
+                  mode === "demo" ? "Demo" : "Real Account"
+                } Trade`}
           </button>
         </div>
       </div>

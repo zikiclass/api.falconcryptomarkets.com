@@ -83,7 +83,7 @@ export async function getApi<T>(
 
         throw new ApiError(
           response.status,
-          "No network connection. Please check your internet and try again.",
+          `Invalid API response (HTTP ${response.status}). Check the PHP error log.`,
         );
       }
     } catch (error) {
@@ -96,11 +96,16 @@ export async function getApi<T>(
         "No network connection. Please check your internet and try again.",
       );
     }
-    if (!response.ok)
+    if (!response.ok || body?.success === false || body?.status === "error") {
       throw new ApiError(
         response.status,
-        typeof body.error === "string" ? body.error : "Request failed.",
+        body?.error ||
+          body?.message ||
+          body?.detail ||
+          `Request failed (HTTP ${response.status}).`,
       );
+    }
+
     return body as T;
   } catch (e) {
     if (!(action === "me" && e instanceof ApiError && e.status === 401))

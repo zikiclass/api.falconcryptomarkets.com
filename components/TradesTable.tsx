@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useSandbox } from "./SandboxContext";
 import { getApi } from "../lib/api";
 
@@ -20,26 +20,83 @@ type Trade = {
   opened_at: string;
   expires_at: string;
   closed_at?: string | null;
+  result?: string | null;
   outcome?: string | null;
   pnl_amount: number | string;
   settlement_amount: number | string;
-  status: string;
+  account_mode?: "real" | "demo";
+  status: "open" | "closing" | "closed" | "cancelled";
 };
 
-const money = (value: number | string, currency = "USD") =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 2,
-  }).format(Number(value || 0));
+const money = (value: number | string, currency = "USD") => {
+  const amount = Number(value || 0);
 
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  } catch {
+    return `${currency} ${amount.toFixed(2)}`;
+  }
+};
+
+function getTradeRows(response: any): Trade[] {
+  const candidates = [
+    response?.trades,
+    response?.data?.trades,
+    response?.data?.data,
+    response?.data,
+    response,
+  ];
+
+  const rows = candidates.find(Array.isArray);
+
+  if (!rows) {
+    console.error("Unexpected my_trades response:", response);
+
+    throw new Error(
+      response?.message ||
+        response?.error ||
+        "The server did not return a valid trades list.",
+    );
+  }
+
+  return rows;
+}
+
+function getRemainingTime(expiresAt: string, now: number) {
+  if (!expiresAt) return "Time unavailable";
+
+  const expiry = new Date(
+    expiresAt.includes("T") ? expiresAt : expiresAt.replace(" ", "T"),
+  ).getTime();
+
+  if (Number.isNaN(expiry)) return "Time unavailable";
+
+  const seconds = Math.max(0, Math.floor((expiry - now) / 1000));
+
+  if (seconds === 0) return "Closing...";
+
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = seconds % 60;
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  return days > 0
+    ? `${days}d ${pad(hours)}:${pad(minutes)}:${pad(secs)}`
+    : `${pad(hours)}:${pad(minutes)}:${pad(secs)}`;
+}
 export default function TradesTable({
   balanceVisible = true,
 }: {
   balanceVisible?: boolean;
 }) {
   const { mode } = useSandbox();
-
+  const [now, setNow] = useState(Date.now());
   const [trades, setTrades] = useState<Trade[]>([]);
   const [tab, setTab] = useState<"open" | "closed">("open");
   const [loading, setLoading] = useState(true);
@@ -51,20 +108,20 @@ export default function TradesTable({
       if (!quiet) setRefreshing(true);
 
       try {
-        const response = await getApi<any>("my_trades", { mode });
+        const response = await getApi<any>("my_trades", {
+          mode: String(mode),
+        });
 
-        const rows =
-          response?.trades ?? response?.data?.trades ?? response?.data ?? [];
-
-        if (!Array.isArray(rows)) {
-          throw new Error("Invalid trades response from the server.");
-        }
+        const rows = getTradeRows(response);
 
         setTrades(rows);
         setError("");
       } catch (err: any) {
         console.error("My trades loading error:", err);
-        setError(err?.message || "Unable to load trades.");
+
+        setError(
+          err?.message || "Unable to load your trades. Please try again.",
+        );
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -72,8 +129,15 @@ export default function TradesTable({
     },
     [mode],
   );
-
   useEffect(() => {
+    const clock = window.setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+
+    return () => window.clearInterval(clock);
+  }, []);
+  useEffect(() => {
+    setLoading(true);
     loadTrades();
 
     const interval = window.setInterval(() => {
@@ -93,12 +157,18 @@ export default function TradesTable({
   }, [loadTrades]);
 
   const openTrades = useMemo(
-    () => trades.filter((trade) => trade.status === "open"),
+    () =>
+      trades.filter(
+        (trade) => trade.status === "open" || trade.status === "closing",
+      ),
     [trades],
   );
 
   const closedTrades = useMemo(
-    () => trades.filter((trade) => trade.status !== "open"),
+    () =>
+      trades.filter(
+        (trade) => trade.status === "closed" || trade.status === "cancelled",
+      ),
     [trades],
   );
 
@@ -115,7 +185,7 @@ export default function TradesTable({
           disabled={refreshing}
           className="ft-refresh"
         >
-          <RefreshCw size={14} />
+          <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
           {refreshing ? "Refreshing..." : "Refresh"}
         </button>
       </div>
@@ -165,60 +235,84 @@ export default function TradesTable({
                 <th>Leverage</th>
                 <th>Entry price</th>
                 <th>Status</th>
+                <th>Time remaining</th>
+                <th>Result</th>
                 <th>Profit / Loss</th>
                 <th>Opened</th>
               </tr>
             </thead>
 
             <tbody>
-              {displayedTrades.map((trade) => (
-                <tr key={trade.id}>
-                  <td>{trade.reference || `#${trade.id}`}</td>
-                  <td>{trade.symbol}</td>
+              {displayedTrades.map((trade) => {
+                const pnl = Number(trade.pnl_amount || 0);
+                const result = trade.result || trade.outcome || "Pending";
 
-                  <td>
-                    <span
-                      className={
-                        trade.direction === "buy" ? "positive" : "trade-loss"
-                      }
-                    >
-                      {trade.direction.toUpperCase()}
-                    </span>
-                  </td>
+                return (
+                  <tr key={trade.id}>
+                    <td>{trade.reference || `#${trade.id}`}</td>
 
-                  <td>
-                    {balanceVisible
-                      ? money(trade.margin_amount, trade.wallet_currency)
-                      : "******"}
-                  </td>
+                    <td>{trade.symbol}</td>
 
-                  <td>{trade.leverage}x</td>
+                    <td>
+                      <span
+                        className={
+                          trade.direction === "buy" ? "positive" : "trade-loss"
+                        }
+                      >
+                        {trade.direction.toUpperCase()}
+                      </span>
+                    </td>
 
-                  <td>{Number(trade.entry_price).toLocaleString("en-US")}</td>
-
-                  <td>{trade.status}</td>
-
-                  <td>
-                    <span
-                      className={
-                        Number(trade.pnl_amount) >= 0
-                          ? "positive"
-                          : "trade-loss"
-                      }
-                    >
+                    <td>
                       {balanceVisible
-                        ? money(trade.pnl_amount, trade.wallet_currency)
+                        ? money(trade.margin_amount, trade.wallet_currency)
                         : "******"}
-                    </span>
-                  </td>
+                    </td>
 
-                  <td>
-                    {trade.opened_at
-                      ? new Date(trade.opened_at).toLocaleString()
-                      : "—"}
-                  </td>
-                </tr>
-              ))}
+                    <td>{trade.leverage}x</td>
+
+                    <td>{Number(trade.entry_price).toLocaleString("en-US")}</td>
+
+                    <td>
+                      <span
+                        className={
+                          trade.status === "open"
+                            ? "trade-open"
+                            : "trade-closed"
+                        }
+                      >
+                        {trade.status}
+                      </span>
+                    </td>
+                    <td>
+                      {trade.status === "open" || trade.status === "closing" ? (
+                        <span className="trade-countdown">
+                          {getRemainingTime(trade.expires_at, now)}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td>{result}</td>
+
+                    <td>
+                      <span className={pnl >= 0 ? "positive" : "trade-loss"}>
+                        {balanceVisible
+                          ? money(pnl, trade.wallet_currency)
+                          : "******"}
+                      </span>
+                    </td>
+
+                    <td>
+                      {trade.opened_at
+                        ? new Date(
+                            trade.opened_at.replace(" ", "T"),
+                          ).toLocaleString()
+                        : "—"}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

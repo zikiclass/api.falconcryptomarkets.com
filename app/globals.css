@@ -19910,3 +19910,15 @@ button.drawer-primary:active {
     font-size: 27px;
   }
 }
+.trade-countdown {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(49, 172, 238, 0.12);
+  color: #31acee;
+  font-weight: 700;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
