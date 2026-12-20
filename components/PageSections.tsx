@@ -4331,32 +4331,160 @@ function Estate() {
   );
 }
 
+type CopyExpert = {
+  id: number;
+  name: string;
+  handle: string;
+  image: string | null;
+  bio: string | null;
+  status: "active" | "inactive";
+  win_rate: number;
+  profit_share: number;
+  minimum_amount: number;
+  total_wins: number;
+  total_losses: number;
+  total_trades: number;
+  followers: number;
+  is_copying: boolean;
+  subscription_id?: number;
+};
+type CopyExpertsResponse = {
+  success: boolean;
+  data: CopyExpert[];
+};
 function CopyTrading() {
-  const [tab, setTab] = useState("Top experts"),
-    [search, setSearch] = useState(""),
-    [selected, setSelected] = useState<number | null>(null);
-  const visible = experts.filter(
-    (e) =>
-      (tab !== "Copying" || e.name === "John Vasquez") &&
-      (e.name + " " + e.handle).toLowerCase().includes(search.toLowerCase()),
-  );
+  const [tab, setTab] = useState("Top experts");
+  const [search, setSearch] = useState("");
+  const [experts, setExperts] = useState<CopyExpert[]>([]);
+  const [selected, setSelected] = useState<CopyExpert | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [amount, setAmount] = useState("100");
+  const [percentage, setPercentage] = useState("100");
+
+  const loadExperts = useCallback(async () => {
+    setLoading(true);
+
+    try {
+      const response = (await getApi("copy_experts")) as CopyExpertsResponse;
+
+      setExperts(response.data || []);
+    } catch {
+      notify("error", "Unable to load copy traders. Check your connection.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    loadExperts();
+  }, [loadExperts]);
+
+  const startCopying = async (expert: CopyExpert) => {
+    const numericAmount = Number(amount);
+    const numericPercentage = Number(percentage);
+
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      notify("error", "Enter a valid allocation amount.");
+      return;
+    }
+
+    if (
+      !Number.isFinite(numericPercentage) ||
+      numericPercentage <= 0 ||
+      numericPercentage > 100
+    ) {
+      notify("error", "Copy percentage must be between 1 and 100.");
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      await postApi("copy_start", {
+        expert_id: expert.id,
+        allocated_amount: numericAmount,
+        copy_percentage: numericPercentage,
+        account_mode: "real",
+      });
+
+      notify("success", "You are now copying this trader.");
+      setSelected(null);
+      await loadExperts();
+    } catch (error: any) {
+      notify(error?.message || "Unable to start copying this trader.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const stopCopying = async (expert: CopyExpert) => {
+    const answer = await Swal.fire({
+      title: "Stop copying?",
+      text: "You will no longer receive allocations from new trades opened by this trader. Existing open allocations will still be settled.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Stop copying",
+    });
+
+    if (!answer.isConfirmed) return;
+
+    try {
+      await postApi("copy_stop", {
+        expert_id: expert.id,
+        account_mode: "real",
+      });
+
+      notify("success", "Copy trading stopped.");
+      await loadExperts();
+    } catch (error: any) {
+      notify(error?.message || "Unable to stop copying.", "error");
+    }
+  };
+
+  const visible = experts.filter((expert) => {
+    const matchesSearch = (expert.name + " " + expert.handle)
+      .toLowerCase()
+      .includes(search.toLowerCase());
+
+    if (tab === "Copying") {
+      return matchesSearch && expert.is_copying;
+    }
+
+    return matchesSearch;
+  });
+
   return (
     <section className="ref-panel ref-full">
       <h2 className="ref-muted-title">Copy trading</h2>
+
       <Tabs
         items={["Top experts", "Copying", "How it works"]}
         value={tab}
         onChange={setTab}
       />
+
       {tab === "How it works" ? (
         <div className="ref-info">
-          <h3>How it works</h3>
-          <p>Explore experts and compare the illustrative stats shown here.</p>
+          <h3>How copy trading works</h3>
+          <p>
+            Select an expert, choose your allocation amount and copying
+            percentage, and start following their trades.
+          </p>
+          <p>
+            Your allocated amount determines your exposure to each copied trade.
+            Your profit or loss depends on the outcome of the corresponding
+            trade.
+          </p>
+          <p>
+            Stopping copying prevents new allocations. Existing open allocations
+            remain subject to settlement.
+          </p>
         </div>
       ) : (
         <>
           <div className="ref-subheading">
             <strong>{tab}</strong>
+
             <div className="ref-tools">
               <label>
                 <Search size={18} />
@@ -4366,122 +4494,148 @@ function CopyTrading() {
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </label>
-              <Action>
-                <Plus size={15} /> Add expert
-              </Action>
             </div>
           </div>
-          <div className="ref-products">
-            {visible.map((e) => (
-              <article className="ref-expert" key={e.name}>
-                <header>
-                  <img
-                    src={e.image}
-                    alt=""
-                    onError={(event) => {
-                      event.currentTarget.style.visibility = "hidden";
-                    }}
-                  />
-                  <div>
-                    <strong>
-                      {e.name} <span className="ref-blue-tick">✿</span>
-                    </strong>
-                    <small>{e.handle}</small>
-                    <p>
-                      <Copy size={12} /> &nbsp; <b>{e.followers}</b>{" "}
-                      <span className="ref-muted">Followers</span>
-                    </p>
-                  </div>
-                  <button disabled>Edit</button>
-                </header>
-                <div className="ref-expert-stats">
-                  {[
-                    ["Win rate", e.win],
-                    ["Profit share", e.share],
-                    ["Wins", e.wins],
-                    ["Losses", e.losses],
-                    ["Trades", e.trades],
-                    ["Min. startup", e.minimum],
-                  ].map(([a, b]) => (
-                    <div key={a}>
-                      <span>{a}</span>
-                      <strong
-                        className={
-                          a === "Win rate"
-                            ? "positive"
-                            : a === "Profit share"
-                              ? "ref-blue-text"
-                              : ""
-                        }
-                      >
-                        {b}
+
+          {loading ? (
+            <div className="ref-info">Loading copy traders...</div>
+          ) : visible.length === 0 ? (
+            <div className="ref-info">No copy traders found.</div>
+          ) : (
+            <div className="ref-products">
+              {visible.map((expert) => (
+                <article className="ref-expert" key={expert.id}>
+                  <header>
+                    {expert.image && (
+                      <img
+                        src={expert.image}
+                        alt=""
+                        onError={(event) => {
+                          event.currentTarget.style.visibility = "hidden";
+                        }}
+                      />
+                    )}
+
+                    <div>
+                      <strong>
+                        {expert.name} <span className="ref-blue-tick">✿</span>
                       </strong>
+                      <small>{expert.handle}</small>
+                      <p>
+                        <Copy size={12} /> <b>{expert.followers}</b>{" "}
+                        <span className="ref-muted">Followers</span>
+                      </p>
                     </div>
-                  ))}
-                </div>
-                <div className="ref-two-buttons">
-                  <button
-                    onClick={() =>
-                      setSelected(experts.findIndex((x) => x.name === e.name))
-                    }
-                  >
-                    View
-                  </button>
-                  <button
-                    disabled
-                    className={
-                      e.name === "John Vasquez"
-                        ? "ref-red static-action"
-                        : "ref-blue static-action"
-                    }
-                  >
-                    {e.name === "John Vasquez" ? "CANCEL" : "Copy"}
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
+                  </header>
+
+                  <div className="ref-expert-stats">
+                    {[
+                      ["Win rate", `${expert.win_rate}%`],
+                      ["Profit share", `${expert.profit_share}%`],
+                      ["Wins", expert.total_wins],
+                      ["Losses", expert.total_losses],
+                      ["Trades", expert.total_trades],
+                      ["Min. startup", expert.minimum_amount],
+                    ].map(([label, value]) => (
+                      <div key={String(label)}>
+                        <span>{label}</span>
+                        <strong>{value}</strong>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="ref-two-buttons">
+                    <button onClick={() => setSelected(expert)}>View</button>
+
+                    {expert.is_copying ? (
+                      <button
+                        className="ref-red"
+                        onClick={() => stopCopying(expert)}
+                      >
+                        STOP COPYING
+                      </button>
+                    ) : (
+                      <button
+                        className="ref-blue"
+                        onClick={() => setSelected(expert)}
+                      >
+                        Copy
+                      </button>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </>
       )}
-      {selected !== null && (
+
+      {selected && (
         <div className="ref-modal-backdrop" onClick={() => setSelected(null)}>
           <article
             className="ref-detail-modal"
             role="dialog"
             aria-modal="true"
-            aria-label="Expert details"
-            onClick={(e) => e.stopPropagation()}
+            aria-label="Copy trader details"
+            onClick={(event) => event.stopPropagation()}
           >
             <button
               className="ref-modal-close"
-              aria-label="Close expert"
               onClick={() => setSelected(null)}
             >
               ×
             </button>
-            <h2>{experts[selected].name}</h2>
-            <p>
-              {experts[selected].handle} · {experts[selected].followers}{" "}
-              followers
-            </p>
+
+            <h2>{selected.name}</h2>
+            <p>{selected.handle}</p>
+            <p>{selected.bio || "Copy trader profile."}</p>
+
             <StatRows
               rows={[
-                ["Win rate", experts[selected].win],
-                ["Profit share", experts[selected].share],
-                ["Wins", experts[selected].wins],
-                ["Trades", experts[selected].trades],
-                ["Min. startup", experts[selected].minimum],
+                ["Win rate", `${selected.win_rate}%`],
+                ["Profit share", `${selected.profit_share}%`],
+                ["Wins", String(selected.total_wins)],
+                ["Losses", String(selected.total_losses)],
+                ["Trades", String(selected.total_trades)],
+                ["Minimum amount", String(selected.minimum_amount)],
               ]}
             />
-            <button className="ref-blue ref-wide" disabled>
-              Copy
-            </button>
+
+            {!selected.is_copying && (
+              <>
+                <label>Allocation amount</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
+                />
+
+                <label>Copy percentage</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="100"
+                  value={percentage}
+                  onChange={(event) => setPercentage(event.target.value)}
+                />
+
+                <button
+                  className="ref-blue ref-wide"
+                  disabled={saving}
+                  onClick={() => startCopying(selected)}
+                >
+                  {saving ? "Please wait..." : "Start Copying"}
+                </button>
+              </>
+            )}
           </article>
         </div>
       )}
     </section>
   );
 }
+
 type Investment = {
   id: number;
   asset_type: "stock" | "real_estate";
@@ -6730,9 +6884,9 @@ function ConnectWallet() {
 function Generic({ section }: { section: string }) {
   if (section === "cards") return <VirtualCards />;
 
-if (section === "referrals") {
-  return <ReferralProgram />;
-}
+  if (section === "referrals") {
+    return <ReferralProgram />;
+  }
 
   if (section === "connect-wallet") {
     return <ConnectWallet />;

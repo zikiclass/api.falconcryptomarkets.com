@@ -57,21 +57,55 @@ const date = (value?: string) => {
   return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString();
 };
 
-const formatCountdown = (
-  expiresAtUnix: number | string | null | undefined,
-  now: number,
-) => {
-  if (expiresAtUnix === null || expiresAtUnix === undefined) {
-    return "Invalid expiry";
+const getExpiryMs = (trade: Trade): number | null => {
+  // Prefer the Unix timestamp supplied by the PHP API.
+  if (
+    trade.expires_at_unix !== null &&
+    trade.expires_at_unix !== undefined &&
+    trade.expires_at_unix !== ""
+  ) {
+    const timestamp = Number(trade.expires_at_unix);
+
+    if (Number.isFinite(timestamp) && timestamp > 0) {
+      // Support both seconds and milliseconds.
+      return timestamp < 1e12 ? timestamp * 1000 : timestamp;
+    }
   }
 
-  const expirySeconds = Number(expiresAtUnix);
+  // Fallback for MySQL DATETIME: YYYY-MM-DD HH:mm:ss
+  if (!trade.expires_at) return null;
 
-  if (!Number.isFinite(expirySeconds) || expirySeconds <= 0) {
-    return "Invalid expiry";
+  const value = trade.expires_at.trim();
+
+  const mysqlDate = value.match(
+    /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/,
+  );
+
+  if (mysqlDate) {
+    const [, year, month, day, hour, minute, second] = mysqlDate;
+
+    const parsed = new Date(
+      Number(year),
+      Number(month) - 1,
+      Number(day),
+      Number(hour),
+      Number(minute),
+      Number(second),
+    ).getTime();
+
+    return Number.isFinite(parsed) ? parsed : null;
   }
 
-  const expiry = expirySeconds * 1000;
+  const parsed = new Date(value).getTime();
+
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const formatCountdown = (trade: Trade, now: number) => {
+  const expiry = getExpiryMs(trade);
+
+  if (expiry === null) return "Invalid expiry";
+
   const remaining = Math.max(0, expiry - now);
 
   if (remaining <= 0) return "Awaiting settlement";
@@ -480,11 +514,20 @@ export default function AdminTradeManager() {
           <div className="flex items-center gap-2 rounded-xl border border-amber-400/20 bg-amber-400/10 px-4 py-3">
             <ShieldCheck size={19} className="text-amber-300" />
             <div>
-              <p className="text-xs font-bold tracking-wider text-amber-300">
-                DEMO ENVIRONMENT
+              <p className="text-xs font-bold tracking-wider text-sky-300">
+                {accountMode === "all"
+                  ? "ALL TRADING ACCOUNTS"
+                  : accountMode === "real"
+                    ? "REAL TRADING ACCOUNTS"
+                    : "DEMO TRADING ACCOUNTS"}
               </p>
-              <p className="mt-0.5 text-[11px] text-amber-100/60">
-                Simulated trading only
+
+              <p className="mt-0.5 text-[11px] text-slate-400">
+                {accountMode === "all"
+                  ? "Monitor real and demo customer trades"
+                  : accountMode === "real"
+                    ? "Monitor customer real-account trades"
+                    : "Monitor customer demo-account trades"}
               </p>
             </div>
           </div>
@@ -932,11 +975,15 @@ export default function AdminTradeManager() {
         ) : (
           <div className="divide-y divide-slate-800/80">
             {trades.map((trade) => {
-              const isDemoTrade = trade.account_mode === "demo";
-              const isRealTrade = trade.account_mode === "real";
+              const tradeMode = String(trade.account_mode ?? "").toLowerCase();
+
+              const isDemoTrade = tradeMode === "demo";
+              const isRealTrade = tradeMode === "real";
               const isBuy = trade.direction.toLowerCase() === "buy";
               const isOpen = trade.status === "open";
               const isClosed = trade.status === "closed";
+
+              const expiryMs = getExpiryMs(trade);
 
               return (
                 <div
@@ -1049,15 +1096,14 @@ export default function AdminTradeManager() {
 
                       <p
                         className={`mt-1 flex items-center gap-2 font-bold text-sm ${
-                          new Date(trade.expires_at).getTime() <= now
+                          expiryMs !== null && expiryMs <= now
                             ? "text-amber-400"
                             : "text-emerald-400"
                         }`}
                       >
                         <Clock3 size={14} />
-                        {isOpen
-                          ? formatCountdown(trade.expires_at_unix, now)
-                          : "Completed"}
+
+                        {isOpen ? formatCountdown(trade, now) : "Completed"}
                       </p>
                     </div>
                   </div>
@@ -1094,7 +1140,7 @@ export default function AdminTradeManager() {
                     </div>
                   )}
 
-                  {isOpen && isDemoTrade && (
+                  {isOpen && (isDemoTrade || isRealTrade) && (
                     <div className="mt-4 flex flex-wrap gap-2">
                       <button
                         type="button"

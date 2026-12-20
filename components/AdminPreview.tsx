@@ -9,6 +9,7 @@ import AdminReferralManager from "./AdminReferralManager";
 import AdminIdentityVerification from "./AdminIdentityVerification";
 import AdminAccountLevels from "./AdminAccountLevels";
 import AdminTradeManager from "./AdminTradeManager";
+import AdminCopyTradingPanel from "./AdminCopyTradingPanel";
 
 import Swal from "sweetalert2";
 const tabs = [
@@ -207,10 +208,7 @@ const definitions: Record<string, { heads: string[]; rows: string[][] }> = {
     heads: ["User", "Plan", "Amount", "Status"],
     rows: [["Alex Morgan", "Basic", "$100.00", "Active"]],
   },
-  "Copy Trading": {
-    heads: ["User", "Expert", "Amount", "Status"],
-    rows: [["Jordan Lee", "John Vasquez", "$1,000.00", "Active"]],
-  },
+
   Investments: {
     heads: ["User", "Investment", "Amount", "Status"],
     rows: [["Alex Morgan", "Stocks", "$5,000.00", "Active"]],
@@ -6295,6 +6293,10 @@ export default function AdminPreview() {
       ) : tab === "Verifications" ? (
         <section className="ref-panel ref-full admin-ref-panel">
           <AdminIdentityVerification />
+        </section>
+      ) : tab === "Copy Trading" ? (
+        <section className="ref-panel ref-full admin-ref-panel">
+          <AdminCopyTradingPanel />
         </section>
       ) : tab === "Account Levels" ? (
         <section className="ref-panel ref-full admin-ref-panel">
