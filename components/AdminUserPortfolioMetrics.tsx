@@ -42,7 +42,11 @@ export default function AdminUserPortfolioMetrics({ userId }: Props) {
   const [signalOverride, setSignalOverride] = useState("");
 
   const loadMetrics = useCallback(async () => {
-    if (!userId) return;
+    if (!userId) {
+      setMetrics(null);
+      setLoading(false);
+      return;
+    }
 
     setLoading(true);
 
@@ -52,18 +56,43 @@ export default function AdminUserPortfolioMetrics({ userId }: Props) {
         mode,
       });
 
-      const result = response.data?.metrics ?? response.metrics ?? null;
-
-      setMetrics(result);
+      const result: Metrics | null =
+        response?.data?.metrics ?? response?.metrics ?? null;
 
       if (result) {
-        setTradingTarget(String(result.settings.trading_target ?? 20));
+        setMetrics({
+          ...result,
+          categories: Array.isArray(result.categories) ? result.categories : [],
+          trading: {
+            closed_trades: result.trading?.closed_trades ?? 0,
+            target_trades: result.trading?.target_trades ?? 20,
+            progress: result.trading?.progress ?? 0,
+          },
+          signals: {
+            active_count: result.signals?.active_count ?? 0,
+            strength: result.signals?.strength ?? 0,
+            is_admin_override: result.signals?.is_admin_override ?? false,
+          },
+          settings: {
+            trading_target: result.settings?.trading_target ?? 20,
+            signal_strength_override:
+              result.settings?.signal_strength_override ?? null,
+          },
+          portfolio_total_usd: result.portfolio_total_usd ?? 0,
+          unpriced_currencies: Array.isArray(result.unpriced_currencies)
+            ? result.unpriced_currencies
+            : [],
+        });
+
+        setTradingTarget(String(result.settings?.trading_target ?? 20));
 
         setSignalOverride(
-          result.settings.signal_strength_override == null
+          result.settings?.signal_strength_override == null
             ? ""
             : String(result.settings.signal_strength_override),
         );
+      } else {
+        setMetrics(null);
       }
     } catch (error) {
       console.error("Unable to load user metrics:", error);
@@ -229,7 +258,7 @@ export default function AdminUserPortfolioMetrics({ userId }: Props) {
           <div className="admin-metrics-categories">
             <h4>Calculated asset allocation</h4>
 
-            {metrics?.categories.map((category) => (
+            {(metrics?.categories ?? []).map((category) => (
               <div key={category.name} className="admin-metric-category">
                 <span>{category.name}</span>
                 <strong>{category.percentage.toFixed(2)}%</strong>
@@ -242,7 +271,7 @@ export default function AdminUserPortfolioMetrics({ userId }: Props) {
               </div>
             ))}
 
-            {!!metrics?.unpriced_currencies.length && (
+            {!!metrics?.unpriced_currencies?.length && (
               <p className="category-warning">
                 Missing exchange rates: {metrics.unpriced_currencies.join(", ")}
               </p>

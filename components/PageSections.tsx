@@ -2041,7 +2041,7 @@ function Assets({ isMarket = false }: { isMarket?: boolean }) {
     [filter, setFilter] = useState("All assets"),
     [favs, setFavs] = useState<string[]>([]);
   const { mode } = useSandbox();
-
+  const [showBalances, setShowBalances] = useState(true);
   const [realWallets, setRealWallets] = useState<WalletBalance[]>([]);
   const [demoWallets, setDemoWallets] = useState<WalletBalance[]>([]);
   const [walletLoading, setWalletLoading] = useState(true);
@@ -2173,29 +2173,45 @@ function Assets({ isMarket = false }: { isMarket?: boolean }) {
         <div className="ref-summary-grid">
           <div className="ref-summary-card">
             <span>
-              Total Balance <EyeOff size={14} />
+              Total Balance
+              <button
+                type="button"
+                onClick={() => setShowBalances((prev) => !prev)}
+                className="balance-visibility-btn"
+                aria-label={showBalances ? "Hide balances" : "Show balances"}
+                title={showBalances ? "Hide balances" : "Show balances"}
+              >
+                {showBalances ? <Eye size={14} /> : <EyeOff size={14} />}
+              </button>
             </span>
+
             {walletLoading ? (
               <strong>Loading...</strong>
             ) : formattedWallets.length ? (
               <div className="ref-wallet-balances">
                 <strong className="ref-main-wallet-balance">
-                  {formattedWallets[0].display}
+                  {showBalances ? formattedWallets[0].display : "••••••••"}
                 </strong>
 
                 {formattedWallets.length > 1 && (
                   <div className="ref-secondary-wallet-balances">
                     {formattedWallets.slice(1).map((wallet) => (
-                      <span key={wallet.currency}>/ {wallet.display}</span>
+                      <span key={wallet.currency}>
+                        / {showBalances ? wallet.display : "••••••"}
+                      </span>
                     ))}
                   </div>
                 )}
               </div>
             ) : (
-              <strong className="portfolio-main-balance">$0.00</strong>
+              <strong className="portfolio-main-balance">
+                {showBalances ? "$0.00" : "••••••"}
+              </strong>
             )}
+
             <Allocation metrics={portfolioMetrics} loading={metricsLoading} />
           </div>
+
           <RecentActivity mode={mode} />
         </div>
       )}

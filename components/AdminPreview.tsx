@@ -31,7 +31,6 @@ const tabs = [
   "Real Estate",
   "Stakings",
   "Minings",
-  "Portfolio-metrics",
   "Branding",
 ];
 const definitions: Record<string, { heads: string[]; rows: string[][] }> = {
