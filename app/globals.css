@@ -21193,3 +21193,532 @@ button.drawer-primary:active {
   font-size: 13px;
   line-height: 1.6;
 }
+.admin-account-actions {
+  margin: 24px 0;
+  padding: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  background: #0c121b;
+}
+
+.admin-account-actions-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.admin-account-actions-heading h3 {
+  margin: 0;
+  color: #fff;
+  font-size: 18px;
+}
+
+.admin-account-actions-heading p {
+  margin: 6px 0 0;
+  color: #8996a8;
+  font-size: 13px;
+}
+
+.admin-account-actions-heading > span {
+  color: #31acee;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.admin-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-action-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-align: left;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 11px;
+  background: #141d29;
+  color: #fff;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.admin-action-card:hover {
+  border-color: #31acee;
+  transform: translateY(-2px);
+  background: #192637;
+}
+
+.admin-action-card strong {
+  font-size: 13px;
+}
+
+.admin-action-card span {
+  font-size: 11px;
+  color: #93a1b3;
+  line-height: 1.5;
+}
+
+.admin-action-card.danger {
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.admin-action-card.warning {
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+.admin-action-card.success,
+.admin-action-card.promote {
+  border-color: rgba(34, 197, 94, 0.3);
+}
+
+.admin-action-card.message {
+  border-color: rgba(49, 172, 238, 0.4);
+}
+
+@media (max-width: 600px) {
+  .admin-action-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-account-actions {
+    padding: 15px;
+  }
+
+  .admin-account-actions-heading {
+    align-items: flex-start;
+  }
+}
+
+.falcon-app-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(2, 4, 12, 0.82);
+  backdrop-filter: blur(12px);
+  animation: falconOverlayIn .35s ease both;
+}
+
+.falcon-app-modal {
+  position: relative;
+  width: 100%;
+  max-width: 850px;
+  overflow: hidden;
+  border: 1px solid rgba(153, 111, 255, .24);
+  border-radius: 22px;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 80% 25%, rgba(100, 49, 190, .18), transparent 45%),
+    linear-gradient(135deg, #10121d 0%, #090b12 65%, #101020 100%);
+  box-shadow: 0 30px 100px rgba(0, 0, 0, .65);
+  animation: falconModalIn .45s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.falcon-app-close {
+  position: absolute;
+  z-index: 5;
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 50%;
+  color: #b8b8c8;
+  background: rgba(255,255,255,.06);
+  cursor: pointer;
+  transition: .2s;
+}
+
+.falcon-app-close:hover {
+  color: white;
+  background: rgba(255,255,255,.14);
+  transform: rotate(90deg);
+}
+
+.falcon-app-content {
+  display: grid;
+  grid-template-columns: 1.15fr .85fr;
+  align-items: center;
+  min-height: 460px;
+  padding: 55px 55px 35px;
+  gap: 30px;
+}
+
+.falcon-app-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #b69aff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin-bottom: 22px;
+}
+
+.falcon-app-label-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9c65ff;
+  box-shadow: 0 0 13px #9c65ff;
+}
+
+.falcon-app-copy h2 {
+  margin: 0;
+  max-width: 430px;
+  color: #fff;
+  font-size: clamp(30px, 4vw, 43px);
+  line-height: 1.12;
+  letter-spacing: -1.8px;
+  font-weight: 800;
+}
+
+.falcon-app-copy h2 span {
+  display: block;
+  color: #a77aff;
+}
+
+.falcon-app-description {
+  max-width: 420px;
+  margin: 18px 0 22px;
+  color: #a5a7b7;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.falcon-app-benefits {
+  display: grid;
+  gap: 13px;
+  margin-bottom: 25px;
+}
+
+.falcon-app-benefits div {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #d4d4e0;
+  font-size: 12px;
+}
+
+.falcon-app-benefits svg {
+  color: #aa80ff;
+  flex-shrink: 0;
+}
+
+.falcon-app-download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-width: 190px;
+  padding: 14px 22px;
+  border: 0;
+  border-radius: 9px;
+  color: white;
+  background: linear-gradient(100deg, #7738df, #a05aff);
+  box-shadow: 0 8px 25px rgba(126, 62, 230, .3);
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: transform .2s, box-shadow .2s;
+}
+
+.falcon-app-download:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(126, 62, 230, .45);
+}
+
+.falcon-app-note {
+  display: block;
+  margin-top: 12px;
+  color: #777b8d;
+  font-size: 10px;
+}
+
+.falcon-app-visual {
+  position: relative;
+  min-height: 350px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.falcon-app-glow {
+  position: absolute;
+  width: 270px;
+  height: 270px;
+  border-radius: 50%;
+  background: #7738df;
+  opacity: .19;
+  filter: blur(65px);
+}
+
+.falcon-phone {
+  position: relative;
+  z-index: 1;
+  width: 205px;
+  min-height: 365px;
+  padding: 27px 14px 14px;
+  border: 5px solid #343446;
+  border-radius: 30px;
+  background: linear-gradient(155deg, #171927, #090b12);
+  box-shadow: 0 25px 60px rgba(0,0,0,.5), 0 0 35px rgba(145,91,255,.12);
+  transform: rotate(-5deg);
+}
+
+.falcon-phone-camera {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 48px;
+  height: 9px;
+  border-radius: 10px;
+  background: #03040a;
+  transform: translateX(-50%);
+}
+
+.falcon-phone-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.falcon-phone-logo {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  color: white;
+  background: linear-gradient(135deg, #7738df, #b17aff);
+  font-size: 13px;
+}
+
+.falcon-phone-welcome {
+  display: grid;
+  gap: 6px;
+  margin: 24px 0 14px;
+}
+
+.falcon-phone-welcome small,
+.falcon-phone-balance small {
+  color: #888da5;
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.falcon-phone-welcome strong {
+  color: #fff;
+  font-size: 14px;
+}
+
+.falcon-phone-balance {
+  display: grid;
+  gap: 8px;
+  padding: 15px;
+  border: 1px solid rgba(160,120,255,.2);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(122,65,219,.23), rgba(255,255,255,.025));
+}
+
+.falcon-phone-balance strong {
+  font-size: 20px;
+  letter-spacing: 2px;
+}
+
+.falcon-phone-balance span {
+  color: #9d78ff;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.falcon-phone-chart {
+  margin: 17px 0 10px;
+}
+
+.falcon-phone-chart svg {
+  width: 100%;
+  height: 55px;
+}
+
+.falcon-phone-assets {
+  display: grid;
+  gap: 8px;
+}
+
+.falcon-phone-assets div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(255,255,255,.045);
+}
+
+.falcon-phone-assets i {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: white;
+  background: #7950dc;
+  font-size: 11px;
+  font-style: normal;
+}
+
+.falcon-phone-assets span {
+  color: #dddde8;
+  font-size: 9px;
+  flex: 1;
+}
+
+.falcon-phone-assets b {
+  color: #9698aa;
+  font-size: 8px;
+}
+
+.falcon-phone-nav {
+  display: flex;
+  justify-content: space-around;
+  padding-top: 13px;
+  color: #9b76ff;
+  font-size: 14px;
+}
+
+.falcon-app-float {
+  position: absolute;
+  z-index: 2;
+  right: -5px;
+  bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(173,138,255,.2);
+  border-radius: 12px;
+  background: rgba(23,25,40,.94);
+  box-shadow: 0 12px 35px rgba(0,0,0,.35);
+  animation: falconFloat 3s ease-in-out infinite;
+}
+
+.falcon-app-float-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: white;
+  background: #7947d6;
+}
+
+.falcon-app-float span:last-child {
+  display: grid;
+  gap: 4px;
+}
+
+.falcon-app-float strong {
+  color: #fff;
+  font-size: 10px;
+}
+
+.falcon-app-float small {
+  color: #9b9caf;
+  font-size: 8px;
+}
+
+.falcon-app-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 16px 28px;
+  border-top: 1px solid rgba(255,255,255,.07);
+  color: #73778a;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+@keyframes falconOverlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes falconModalIn {
+  from { opacity: 0; transform: translateY(25px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes falconFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@media (max-width: 650px) {
+  .falcon-app-overlay {
+    padding: 12px;
+  }
+
+  .falcon-app-modal {
+    max-height: 92vh;
+    overflow-y: auto;
+    border-radius: 18px;
+  }
+
+  .falcon-app-content {
+    grid-template-columns: 1fr;
+    padding: 42px 25px 25px;
+    gap: 10px;
+  }
+
+  .falcon-app-copy h2 {
+    font-size: 32px;
+  }
+
+  .falcon-app-description {
+    font-size: 13px;
+  }
+
+  .falcon-app-visual {
+    min-height: 310px;
+  }
+
+  .falcon-phone {
+    transform: scale(.83) rotate(-4deg);
+    transform-origin: center;
+  }
+
+  .falcon-app-float {
+    right: 0;
+    bottom: 20px;
+  }
+
+  .falcon-app-footer {
+    padding: 13px 18px;
+    font-size: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .falcon-app-overlay,
+  .falcon-app-modal,
+  .falcon-app-float {
+    animation: none;
+  }
+}

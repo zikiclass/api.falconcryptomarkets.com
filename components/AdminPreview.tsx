@@ -259,16 +259,28 @@ type AdminUserRecord = {
   id: number;
   name: string;
   email: string;
+
   role: "user" | "admin";
-  status: "active" | "blocked";
-  created_at: string;
-  last_login: string | null;
-  country_code: string | null;
-  phone_e164: string | null;
-  currencies: string | null;
-  mfa_enabled: number | string;
-  real_balance_display?: string | null;
-  demo_balance_display?: string | null;
+  status: "active" | "suspended" | "blocked";
+
+  mfa_enabled: number;
+  mfa_required?: number;
+
+  status_reason?: string | null;
+  suspension_until?: string | null;
+  force_password_change?: number;
+
+  auth_version?: number;
+
+  phone_e164?: string;
+  country_code?: string;
+  currencies?: string;
+
+  real_balance_display?: string;
+  demo_balance_display?: string;
+
+  created_at?: string;
+  last_login?: string;
 };
 type AdminWalletBalance = {
   currency: string;
@@ -432,7 +444,299 @@ function AdminUsersPanel() {
   useEffect(() => {
     loadUsers();
   }, []);
+  async function changeUserRole() {
+    if (!selectedUser) return;
 
+    const newRole = selectedUser.role === "admin" ? "user" : "admin";
+
+    const result = await Swal.fire({
+      title:
+        newRole === "admin"
+          ? "Promote to administrator?"
+          : "Revoke administrator access?",
+      html: `
+      <p>${selectedUser.name}</p>
+      <p>${selectedUser.email}</p>
+      <p>New role: <strong>${newRole.toUpperCase()}</strong></p>
+    `,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Confirm change",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: newRole === "admin" ? "#16a34a" : "#dc2626",
+      background: "#10151d",
+      color: "#ffffff",
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+      Swal.fire({
+        title: "Updating permissions...",
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading(),
+      });
+
+      await postApi("admin_user_role", {
+        user_id: selectedUser.id,
+        role: newRole,
+      });
+
+      await Swal.fire({
+        icon: "success",
+        title: "Role updated",
+        text: `User is now ${newRole}.`,
+        background: "#10151d",
+        color: "#ffffff",
+      });
+
+      await loadUsers();
+
+      setSelectedUser((previous) =>
+        previous ? { ...previous, role: newRole } : null,
+      );
+    } catch (error: any) {
+      Swal.fire({
+        icon: "error",
+        title: "Unable to update role",
+        text: error?.message || "Something went wrong.",
+        background: "#10151d",
+        color: "#ffffff",
+      });
+    }
+  }
+  async function sendUserDashboardMessage() {
+    if (!selectedUser) return;
+
+    const result = await Swal.fire({
+      title: "Send Dashboard Message",
+      input: "textarea",
+      inputLabel: "Message",
+      inputPlaceholder: "Write a message for this user...",
+      inputAttributes: {
+        maxlength: "10000",
+      },
+      showCancelButton: true,
+      confirmButtonText: "Continue",
+      background: "#10151d",
+      color: "#ffffff",
+      inputValidator: (value) =>
+        !value?.trim() ? "Message cannot be empty." : null,
+    });
+
+    if (!result.isConfirmed) return;
+
+    const typeResult = await Swal.fire({
+      title: "Message category",
+      input: "select",
+      inputOptions: {
+        info: "Information",
+        success: "Success",
+        warning: "Warning",
+        danger: "Important warning",
+        announcement: "Announcement",
+      },
+      inputValue: "info",
+      showCancelButton: true,
+      background: "#10151d",
+      color: "#ffffff",
+    });
+
+    if (!typeResult.isConfirmed) return;
+
+    try {
+      await postApi("admin_user_message", {
+        user_id: selectedUser.id,
+        title: "Message from Account Management",
+        message: result.value.trim(),
+        type: typeResult.value,
+      });
+
+      await Swal.fire({
+        icon: "success",
+        title: "Message delivered",
+        text: "The message is now available in the user's dashboard.",
+        background: "#10151d",
+        color: "#ffffff",
+      });
+    } catch (error: any) {
+      notify("error", error?.message || "Could not send message.");
+    }
+  }
+  async function changeUserStatus(status: "active" | "suspended" | "blocked") {
+    if (!selectedUser) return;
+
+    let reason = "";
+    let suspensionUntil = "";
+
+    if (status !== "active") {
+      const result = await Swal.fire({
+        title:
+          status === "suspended"
+            ? "Suspend this account?"
+            : "Disable this account?",
+        input: "textarea",
+        inputLabel: "Reason for this action",
+        inputPlaceholder: "Explain why this account is being restricted...",
+        inputAttributes: {
+          maxlength: "500",
+        },
+        showCancelButton: true,
+        confirmButtonText: "Continue",
+        confirmButtonColor: "#dc2626",
+        background: "#10151d",
+        color: "#ffffff",
+        inputValidator: (value) =>
+          !value?.trim() ? "A reason is required." : null,
+      });
+
+      if (!result.isConfirmed) return;
+
+      reason = result.value.trim();
+
+      if (status === "suspended") {
+        const duration = await Swal.fire({
+          title: "Suspension duration",
+          input: "select",
+          inputOptions: {
+            "1": "24 hours",
+            "3": "3 days",
+            "7": "7 days",
+            "30": "30 days",
+            "0": "Until manually restored",
+          },
+          inputPlaceholder: "Choose duration",
+          showCancelButton: true,
+          background: "#10151d",
+          color: "#ffffff",
+          inputValidator: (value) =>
+            value === "" ? "Choose a duration." : null,
+        });
+
+        if (!duration.isConfirmed) return;
+
+        const days = Number(duration.value);
+
+        if (days > 0) {
+          const expiry = new Date();
+          expiry.setDate(expiry.getDate() + days);
+
+          suspensionUntil = expiry.toISOString().slice(0, 19).replace("T", " ");
+        }
+      }
+    } else {
+      const confirmation = await Swal.fire({
+        title: "Reactivate account?",
+        text: "The user will be allowed to log in again.",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Reactivate",
+        background: "#10151d",
+        color: "#ffffff",
+      });
+
+      if (!confirmation.isConfirmed) return;
+    }
+
+    try {
+      Swal.fire({
+        title: "Updating account...",
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading(),
+      });
+
+      await postApi("admin_user_status", {
+        user_id: selectedUser.id,
+        status,
+        reason,
+        suspension_until: suspensionUntil,
+      });
+
+      await Swal.fire({
+        icon: "success",
+        title: "Account updated",
+        text: `Account status is now ${status}.`,
+        background: "#10151d",
+        color: "#ffffff",
+      });
+
+      await loadUsers();
+
+      setSelectedUser((previous) =>
+        previous
+          ? {
+              ...previous,
+              status,
+              status_reason: reason,
+              suspension_until: suspensionUntil || null,
+            }
+          : null,
+      );
+    } catch (error: any) {
+      Swal.fire({
+        icon: "error",
+        title: "Action failed",
+        text: error?.message || "Unable to update account.",
+        background: "#10151d",
+        color: "#ffffff",
+      });
+    }
+  }
+  async function manageUserSecurity(
+    operation:
+      | "disable_2fa"
+      | "require_2fa"
+      | "reset_2fa"
+      | "force_password_change"
+      | "logout_all",
+  ) {
+    if (!selectedUser) return;
+
+    const descriptions: Record<string, string> = {
+      disable_2fa: "Disable two-factor authentication.",
+      require_2fa: "Require the user to enroll in two-factor authentication.",
+      reset_2fa: "Reset existing enrollment and require fresh verification.",
+      force_password_change: "Require the user to change their password.",
+      logout_all: "Invalidate all existing sessions.",
+    };
+
+    const confirm = await Swal.fire({
+      title: "Confirm security action",
+      text: descriptions[operation],
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Proceed",
+      background: "#10151d",
+      color: "#ffffff",
+    });
+
+    if (!confirm.isConfirmed) return;
+
+    try {
+      await postApi("admin_user_security", {
+        user_id: selectedUser.id,
+        operation,
+      });
+
+      await Swal.fire({
+        icon: "success",
+        title: "Security updated",
+        text: "The security action was completed.",
+        background: "#10151d",
+        color: "#ffffff",
+      });
+
+      await loadUsers();
+    } catch (error: any) {
+      Swal.fire({
+        icon: "error",
+        title: "Security action failed",
+        text: error?.message || "Unable to update security.",
+        background: "#10151d",
+        color: "#ffffff",
+      });
+    }
+  }
   const openUser = async (user: AdminUserRecord) => {
     setSelectedUser(user);
     setHistoryTab("deposits");
@@ -910,6 +1214,7 @@ function AdminUsersPanel() {
         >
           <option value="All">All users</option>
           <option value="Active">Active</option>
+          <option value="Suspended">Suspended</option>
           <option value="Blocked">Blocked</option>
         </select>
 
@@ -1072,7 +1377,115 @@ function AdminUsersPanel() {
                 <strong>{formatDate(selectedUser.last_login)}</strong>
               </div>
             </div>
+            <div className="admin-account-actions">
+              <div className="admin-account-actions-heading">
+                <div>
+                  <h3>Account Actions</h3>
+                  <p>Manage permissions, account access and security.</p>
+                </div>
+                <span>ADMIN CONTROL</span>
+              </div>
 
+              <div className="admin-action-grid">
+                {selectedUser.role !== "admin" ? (
+                  <button
+                    type="button"
+                    className="admin-action-card promote"
+                    onClick={() => void changeUserRole()}
+                  >
+                    <strong>♛ Promote to Admin</strong>
+                    <span>Grant administrator permissions.</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="admin-action-card danger"
+                    onClick={() => void changeUserRole()}
+                  >
+                    <strong>Revoke Admin Access</strong>
+                    <span>Return this account to a normal user.</span>
+                  </button>
+                )}
+
+                {selectedUser.status === "active" ? (
+                  <>
+                    <button
+                      type="button"
+                      className="admin-action-card warning"
+                      onClick={() => void changeUserStatus("suspended")}
+                    >
+                      <strong>Temporarily Suspend</strong>
+                      <span>Restrict access for a specified duration.</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="admin-action-card danger"
+                      onClick={() => void changeUserStatus("blocked")}
+                    >
+                      <strong>Disable Account</strong>
+                      <span>Block access until manually restored.</span>
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="admin-action-card success"
+                    onClick={() => void changeUserStatus("active")}
+                  >
+                    <strong>Reactivate Account</strong>
+                    <span>Restore account access.</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="admin-action-card"
+                  onClick={() => void manageUserSecurity("disable_2fa")}
+                >
+                  <strong>Disable 2FA</strong>
+                  <span>Remove the current 2FA requirement.</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="admin-action-card"
+                  onClick={() => void manageUserSecurity("require_2fa")}
+                >
+                  <strong>Require 2FA</strong>
+                  <span>Require verified enrollment.</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="admin-action-card warning"
+                  onClick={() => void manageUserSecurity("reset_2fa")}
+                >
+                  <strong>Reset 2FA</strong>
+                  <span>Revoke enrollment and require re-enrollment.</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="admin-action-card"
+                  onClick={() =>
+                    void manageUserSecurity("force_password_change")
+                  }
+                >
+                  <strong>Force Password Change</strong>
+                  <span>Require a new password at next login.</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="admin-action-card danger"
+                  onClick={() => void manageUserSecurity("logout_all")}
+                >
+                  <strong>Logout All Devices</strong>
+                  <span>Invalidate all existing sessions.</span>
+                </button>
+              </div>
+            </div>
             <div className="admin-real-funding">
               <div className="admin-real-funding-heading">
                 <div>
