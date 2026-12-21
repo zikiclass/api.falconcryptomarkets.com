@@ -22,7 +22,12 @@ type AdminReferralData = {
   commissions: any[];
 };
 
-export default function AdminReferralManager() {
+type AdminReferralManagerProps = {
+  userId?: number;
+};
+export default function AdminReferralManager({
+  userId,
+}: AdminReferralManagerProps) {
   const [data, setData] = useState<AdminReferralData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

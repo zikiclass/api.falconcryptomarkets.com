@@ -40,7 +40,30 @@ import experts from "../lib/reference-experts.json";
 import { projects, plans, signals, pools } from "../lib/reference-products";
 import Mining from "./Mining";
 type NotificationType = "success" | "error" | "warning" | "info";
-
+type PortfolioMetrics = {
+  mode: "real" | "demo";
+  categories: {
+    name: string;
+    value_usd: number;
+    percentage: number;
+  }[];
+  portfolio_total_usd: number;
+  unpriced_currencies: string[];
+  trading: {
+    closed_trades: number;
+    target_trades: number;
+    progress: number;
+  };
+  signals: {
+    active_count: number;
+    strength: number;
+    is_admin_override: boolean;
+  };
+  settings: {
+    trading_target: number;
+    signal_strength_override: number | null;
+  };
+};
 const notify = (type: NotificationType, message: string) => {
   void Swal.fire({
     toast: true,
@@ -1811,49 +1834,57 @@ function WithdrawalDetailsModal({
   );
 }
 
-function Allocation() {
-  const { mode } = useSandbox();
+function Allocation({
+  metrics,
+  loading,
+}: {
+  metrics: PortfolioMetrics | null;
+  loading: boolean;
+}) {
+  const colors: Record<string, string> = {
+    Crypto: "#4389f6",
+    Stocks: "#91d2fa",
+    Fiat: "#5b5ad5",
+    "Real Estate": "#ff3150",
+  };
+
+  const data = ["Crypto", "Stocks", "Fiat", "Real Estate"].map((name) => {
+    const category = metrics?.categories.find((item) => item.name === name);
+
+    return {
+      name,
+      value: category?.percentage ?? 0,
+      color: colors[name],
+    };
+  });
+
   return (
     <>
       <div className="ref-allocation">
-        <span
-          style={{
-            width: mode === "real" ? "18%" : "0%",
-            background: "#4389f6",
-          }}
-        />
-        <span
-          style={{
-            width: mode === "real" ? "34%" : "0%",
-            background: "#91d2fa",
-          }}
-        />
-        <span
-          style={{
-            width: mode === "real" ? "38%" : "0%",
-            background: "#5b5ad5",
-          }}
-        />
-        <span
-          style={{
-            width: mode === "real" ? "10%" : "100%",
-            background: "#ff3150",
-          }}
-        />
+        {loading ? (
+          <div className="ref-empty">Loading allocations...</div>
+        ) : (
+          data.map((category) => (
+            <span
+              key={category.name}
+              style={{
+                width: `${category.value}%`,
+                background: category.color,
+              }}
+            />
+          ))
+        )}
       </div>
+
       <div className="ref-allocation-key">
-        {[
-          ["Crypto", mode === "real" ? "18%" : "0%", "#4389f6"],
-          ["Stocks", mode === "real" ? "34%" : "0%", "#91d2fa"],
-          ["Fiat", mode === "real" ? "38%" : "0%", "#5b5ad5"],
-          ["Real Estate", mode === "real" ? "10%" : "100%", "#ff3150"],
-        ].map(([label, value, color]) => (
-          <div key={label}>
+        {data.map((category) => (
+          <div key={category.name}>
             <span>
-              <i style={{ background: color }} />
-              {label}
+              <i style={{ background: category.color }} />
+              {category.name}
             </span>
-            <strong>{value}</strong>
+
+            <strong>{loading ? "—" : `${category.value.toFixed(1)}%`}</strong>
           </div>
         ))}
       </div>
@@ -2113,6 +2144,29 @@ function Assets({ isMarket = false }: { isMarket?: boolean }) {
         .includes(query.toLowerCase()),
   );
 
+  const [portfolioMetrics, setPortfolioMetrics] =
+    useState<PortfolioMetrics | null>(null);
+
+  const [metricsLoading, setMetricsLoading] = useState(true);
+
+  const loadPortfolioMetrics = useCallback(async () => {
+    setMetricsLoading(true);
+
+    try {
+      const response = await getApi<any>("my_portfolio_metrics", { mode });
+
+      setPortfolioMetrics(response.data?.metrics ?? response.metrics ?? null);
+    } catch (error) {
+      console.error("Unable to load portfolio metrics:", error);
+      setPortfolioMetrics(null);
+    } finally {
+      setMetricsLoading(false);
+    }
+  }, [mode]);
+
+  useEffect(() => {
+    void loadPortfolioMetrics();
+  }, [loadPortfolioMetrics]);
   return (
     <>
       {!isMarket && (
@@ -2140,7 +2194,7 @@ function Assets({ isMarket = false }: { isMarket?: boolean }) {
             ) : (
               <strong className="portfolio-main-balance">$0.00</strong>
             )}
-            <Allocation />
+            <Allocation metrics={portfolioMetrics} loading={metricsLoading} />
           </div>
           <RecentActivity mode={mode} />
         </div>
@@ -4369,8 +4423,10 @@ function CopyTrading() {
       const response = (await getApi("copy_experts")) as CopyExpertsResponse;
 
       setExperts(response.data || []);
-    } catch {
-      notify("error", "Unable to load copy traders. Check your connection.");
+    } catch (error: any) {
+      console.error("COPY EXPERTS ERROR:", error);
+
+      notify("error", error?.message || "Unable to load copy traders.");
     } finally {
       setLoading(false);
     }
@@ -4571,64 +4627,179 @@ function CopyTrading() {
       )}
 
       {selected && (
-        <div className="ref-modal-backdrop" onClick={() => setSelected(null)}>
+        <div
+          className="copy-modal-overlay"
+          onClick={() => !saving && setSelected(null)}
+        >
           <article
-            className="ref-detail-modal"
+            className="copy-modal"
             role="dialog"
             aria-modal="true"
             aria-label="Copy trader details"
             onClick={(event) => event.stopPropagation()}
           >
             <button
-              className="ref-modal-close"
-              onClick={() => setSelected(null)}
+              className="copy-modal-close"
+              onClick={() => !saving && setSelected(null)}
+              disabled={saving}
+              aria-label="Close modal"
             >
               ×
             </button>
 
-            <h2>{selected.name}</h2>
-            <p>{selected.handle}</p>
-            <p>{selected.bio || "Copy trader profile."}</p>
+            <div className="copy-modal-top">
+              <span className="copy-modal-eyebrow">COPY TRADING</span>
+              <span className="copy-live-status">
+                <span /> ACTIVE EXPERT
+              </span>
+            </div>
 
-            <StatRows
-              rows={[
-                ["Win rate", `${selected.win_rate}%`],
-                ["Profit share", `${selected.profit_share}%`],
-                ["Wins", String(selected.total_wins)],
-                ["Losses", String(selected.total_losses)],
-                ["Trades", String(selected.total_trades)],
-                ["Minimum amount", String(selected.minimum_amount)],
-              ]}
-            />
+            <div className="copy-expert-profile">
+              <div className="copy-expert-avatar">
+                {selected.image ? (
+                  <img
+                    src={selected.image}
+                    alt={selected.name}
+                    onError={(event) => {
+                      event.currentTarget.style.display = "none";
+                    }}
+                  />
+                ) : (
+                  <span>{selected.name.charAt(0).toUpperCase()}</span>
+                )}
+              </div>
 
-            {!selected.is_copying && (
-              <>
-                <label>Allocation amount</label>
+              <div className="copy-expert-info">
+                <h2>{selected.name}</h2>
+                <p>{selected.handle}</p>
+                <span className="copy-verified">✦ Verified trading expert</span>
+              </div>
+            </div>
+
+            <p className="copy-expert-bio">
+              {selected.bio ||
+                "Follow this expert's trading activity and receive allocations from their eligible trades."}
+            </p>
+
+            <div className="copy-modal-stats">
+              <div>
+                <span>Win rate</span>
+                <strong>{selected.win_rate}%</strong>
+              </div>
+              <div>
+                <span>Profit share</span>
+                <strong>{selected.profit_share}%</strong>
+              </div>
+              <div>
+                <span>Followers</span>
+                <strong>{selected.followers}</strong>
+              </div>
+            </div>
+
+            <div className="copy-modal-divider" />
+
+            <div className="copy-setup-heading">
+              <div>
+                <h3>Configure your copy</h3>
+                <p>Choose how much you want to allocate.</p>
+              </div>
+              <span className="copy-step">01 / 02</span>
+            </div>
+
+            <div className="copy-field">
+              <label htmlFor="copy-allocation">Allocation amount</label>
+
+              <div className="copy-amount-input">
+                <span>$</span>
                 <input
+                  id="copy-allocation"
                   type="number"
-                  min="0"
+                  min={selected.minimum_amount}
+                  step="any"
                   value={amount}
                   onChange={(event) => setAmount(event.target.value)}
-                />
-
-                <label>Copy percentage</label>
-                <input
-                  type="number"
-                  min="1"
-                  max="100"
-                  value={percentage}
-                  onChange={(event) => setPercentage(event.target.value)}
-                />
-
-                <button
-                  className="ref-blue ref-wide"
+                  placeholder="Enter amount"
                   disabled={saving}
-                  onClick={() => startCopying(selected)}
-                >
-                  {saving ? "Please wait..." : "Start Copying"}
-                </button>
-              </>
-            )}
+                />
+                <small>USD</small>
+              </div>
+
+              <div className="copy-field-hint">
+                <span>Minimum allocation</span>
+                <strong>
+                  ${Number(selected.minimum_amount).toLocaleString()}
+                </strong>
+              </div>
+            </div>
+
+            <div className="copy-field">
+              <div className="copy-percentage-heading">
+                <label htmlFor="copy-percentage">Copy percentage</label>
+                <strong>{percentage}%</strong>
+              </div>
+
+              <input
+                id="copy-percentage"
+                className="copy-percentage-slider"
+                type="range"
+                min="1"
+                max="100"
+                step="1"
+                value={percentage}
+                onChange={(event) => setPercentage(event.target.value)}
+                disabled={saving}
+              />
+
+              <div className="copy-range-labels">
+                <span>1%</span>
+                <span>50%</span>
+                <span>100%</span>
+              </div>
+
+              <p className="copy-percentage-description">
+                Controls the percentage of your allocation used for each
+                eligible copied trade.
+              </p>
+            </div>
+
+            <div className="copy-allocation-summary">
+              <div>
+                <span>Your allocation</span>
+                <strong>${Number(amount || 0).toLocaleString()}</strong>
+              </div>
+              <div>
+                <span>Copy percentage</span>
+                <strong>{percentage}%</strong>
+              </div>
+            </div>
+
+            <button
+              className="copy-start-button"
+              disabled={
+                saving ||
+                !Number.isFinite(Number(amount)) ||
+                Number(amount) < Number(selected.minimum_amount) ||
+                Number(amount) <= 0
+              }
+              onClick={() => startCopying(selected)}
+            >
+              {saving ? (
+                <>
+                  <span className="copy-button-spinner" />
+                  Starting copy trading...
+                </>
+              ) : (
+                <>
+                  Start Copying
+                  <span>→</span>
+                </>
+              )}
+            </button>
+
+            <p className="copy-modal-disclaimer">
+              Trading involves risk. Your copied trades can result in profits or
+              losses. Review your allocation before proceeding.
+            </p>
           </article>
         </div>
       )}

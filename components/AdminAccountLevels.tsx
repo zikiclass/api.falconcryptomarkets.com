@@ -50,7 +50,13 @@ type AdminLevelResponse = {
 
 type Tab = "Users" | "Levels" | "History";
 
-export default function AdminAccountLevels() {
+type AdminAccountLevelsProps = {
+  userId?: number;
+};
+
+export default function AdminAccountLevels({
+  userId,
+}: AdminAccountLevelsProps) {
   const [tab, setTab] = useState<Tab>("Users");
 
   const [levels, setLevels] = useState<AccountLevel[]>([]);

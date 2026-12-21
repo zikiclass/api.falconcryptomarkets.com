@@ -9,7 +9,7 @@ import {
   type CountryCode,
 } from "libphonenumber-js";
 import QRCode from "qrcode";
-import { getApi, postApi, notify } from "../lib/api";
+import { postApi, notify } from "../lib/api";
 import { navigate } from "../lib/navigation";
 import LanguageSwitcher from "./LanguageSwitcher";
 type AuthResult = {
@@ -19,16 +19,7 @@ type AuthResult = {
   secret?: string;
   otpauth_uri?: string;
 };
-type TurnstileAPI = {
-  render: (el: HTMLElement, options: Record<string, unknown>) => string;
-  remove: (id: string) => void;
-  reset: (id: string) => void;
-};
-declare global {
-  interface Window {
-    turnstile?: TurnstileAPI;
-  }
-}
+
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 const countries = getCountries()
   .map((code) => ({
@@ -62,12 +53,8 @@ export default function AuthForm({ register = false }: { register?: boolean }) {
     ),
     [secret, setSecret] = useState(""),
     [qr, setQr] = useState(""),
-    [code, setCode] = useState(""),
-    [siteKey, setSiteKey] = useState(""),
-    [token, setToken] = useState(""),
-    [captchaError, setCaptchaError] = useState("");
-  const widget = useRef<HTMLDivElement>(null),
-    widgetId = useRef<string>("");
+    [code, setCode] = useState("");
+
   useEffect(() => {
     setReady(true);
   }, []);
@@ -95,65 +82,7 @@ export default function AuthForm({ register = false }: { register?: boolean }) {
         setCountry(region as CountryCode);
     } catch {}
   }, []);
-  useEffect(() => {
-    if (!register) return;
-    let active = true;
-    getApi<{ turnstile_site_key: string }>("public_config")
-      .then((x) => {
-        if (active) setSiteKey(x.turnstile_site_key || "");
-      })
-      .catch(() => {
-        if (active)
-          setCaptchaError(
-            "Human verification is not configured. Contact the site administrator.",
-          );
-      });
-    return () => {
-      active = false;
-    };
-  }, [register]);
-  useEffect(() => {
-    if (!register || !siteKey || phase !== "credentials") return;
-    let alive = true;
-    let timer: ReturnType<typeof setInterval> | undefined;
-    function render() {
-      if (!alive || !widget.current || !window.turnstile || widgetId.current)
-        return;
-      widgetId.current = window.turnstile.render(widget.current, {
-        sitekey: siteKey,
-        callback: (value: string) => setToken(value),
-        "expired-callback": () => setToken(""),
-        "error-callback": () => {
-          setToken("");
-          setCaptchaError("Human verification could not load. Please refresh.");
-        },
-      });
-    }
-    let script = document.querySelector<HTMLScriptElement>(
-      "script[data-turnstile]",
-    );
-    if (!script) {
-      script = document.createElement("script");
-      script.src =
-        "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-      script.async = true;
-      script.defer = true;
-      script.dataset.turnstile = "true";
-      document.head.appendChild(script);
-    }
-    script.addEventListener("load", render);
-    render();
-    timer = setInterval(render, 300);
-    return () => {
-      alive = false;
-      script?.removeEventListener("load", render);
-      if (timer) clearInterval(timer);
-      if (widgetId.current && window.turnstile) {
-        window.turnstile.remove(widgetId.current);
-        widgetId.current = "";
-      }
-    };
-  }, [register, siteKey, phase]);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -177,10 +106,6 @@ export default function AuthForm({ register = false }: { register?: boolean }) {
         return;
       }
       phone_e164 = parsed.number;
-      if (!token) {
-        setError("Complete human verification before continuing.");
-        return;
-      }
     }
     setBusy(true);
     try {
@@ -194,7 +119,6 @@ export default function AuthForm({ register = false }: { register?: boolean }) {
           password,
           country_code: country,
           phone_e164,
-          turnstile_token: token,
           referral_code: referralCode,
         });
       else response = await postApi<AuthResult>("login", { email, password });
@@ -224,10 +148,6 @@ export default function AuthForm({ register = false }: { register?: boolean }) {
       } else setError("Unexpected response. Please try again.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to continue.");
-      if (register && phase === "credentials") {
-        setToken("");
-        if (widgetId.current) window.turnstile?.reset(widgetId.current);
-      }
     } finally {
       setBusy(false);
     }
@@ -397,17 +317,6 @@ export default function AuthForm({ register = false }: { register?: boolean }) {
                       maxLength={72}
                       required
                     />
-                    <div
-                      ref={widget}
-                      className="captcha-widget"
-                      aria-label="Human verification"
-                    />
-                    {captchaError && (
-                      <p className="form-error">{captchaError}</p>
-                    )}
-                    {!siteKey && !captchaError && (
-                      <p className="auth-note">Loading human verification…</p>
-                    )}
                   </>
                 )}
               </>
@@ -474,11 +383,7 @@ export default function AuthForm({ register = false }: { register?: boolean }) {
                 )}
               </div>
             )}
-            <button
-              className="auth-submit"
-              type="submit"
-              disabled={busy || (register && phase === "credentials" && !token)}
-            >
+            <button className="auth-submit" type="submit" disabled={busy}>
               {busy
                 ? "Please wait…"
                 : phase !== "credentials"

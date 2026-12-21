@@ -95,7 +95,11 @@ const money = (amount: string | number, currency: string) =>
     maximumFractionDigits: 2,
   })}`;
 
-export function AdminEstatePanel() {
+type AdminEstatePanelProps = {
+  userId?: number;
+};
+
+export function AdminEstatePanel({ userId }: AdminEstatePanelProps) {
   const [tab, setTab] = useState<"properties" | "requests" | "portfolio">(
     "properties",
   );

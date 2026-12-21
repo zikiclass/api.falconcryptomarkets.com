@@ -94,9 +94,16 @@ const money = (value: number | string) =>
     maximumFractionDigits: 2,
   });
 
-export default function AdminCopyTradingPanel() {
-  const [tab, setTab] = useState<"experts" | "followers" | "trades">("experts");
+type AdminCopyTradingPanelProps = {
+  userId?: number;
+};
 
+export default function AdminCopyTradingPanel({
+  userId,
+}: AdminCopyTradingPanelProps) {
+  const [tab, setTab] = useState<"experts" | "followers" | "trades">("experts");
+  const [expertImageFile, setExpertImageFile] = useState<File | null>(null);
+  const [expertImagePreview, setExpertImagePreview] = useState("");
   const [experts, setExperts] = useState<Expert[]>([]);
   const [followers, setFollowers] = useState<Follower[]>([]);
   const [trades, setTrades] = useState<CopyTrade[]>([]);
@@ -110,14 +117,54 @@ export default function AdminCopyTradingPanel() {
 
   const [tradeForm, setTradeForm] = useState({
     expert_id: "",
-    asset_type: "forex",
-    symbol: "",
+    asset_type: "crypto",
+    symbol: "BTCUSD",
     direction: "buy",
-    account_mode: "real",
+    account_mode: "demo",
     entry_price: "",
     duration_seconds: "300",
     wallet_currency: "USD",
   });
+
+  async function settleTrade(tradeId: number) {
+    const confirmation = await Swal.fire({
+      title: "Settle real copy trade?",
+      text: "This will settle the reserved funds for all followers. This action cannot be reversed.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Settle trade",
+      cancelButtonText: "Cancel",
+    });
+
+    if (!confirmation.isConfirmed) return;
+
+    try {
+      const response = (await postApi("admin_copy_settle_trade", {
+        trade_id: tradeId,
+      })) as {
+        success: boolean;
+        message?: string;
+        data?: {
+          trade_id: number;
+          result: string;
+          pnl_percentage: number;
+          followers_settled: number;
+        };
+      };
+
+      if (!response?.success) {
+        throw new Error(response?.message || "Settlement failed.");
+      }
+
+      notify("success", "Real copy trade settled successfully.");
+      await loadData();
+    } catch (error: unknown) {
+      notify(
+        "error",
+        error instanceof Error ? error.message : "Unable to settle copy trade.",
+      );
+    }
+  }
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -155,6 +202,8 @@ export default function AdminCopyTradingPanel() {
 
   const openNewExpert = () => {
     setExpertForm(emptyExpert);
+    setExpertImageFile(null);
+    setExpertImagePreview("");
     setShowExpertForm(true);
   };
 
@@ -169,7 +218,32 @@ export default function AdminCopyTradingPanel() {
       minimum_amount: String(expert.minimum_amount),
     });
 
+    setExpertImageFile(null);
+    setExpertImagePreview(expert.image || "");
     setShowExpertForm(true);
+  };
+
+  const handleExpertImageChange = (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      notify("error", "Choose a JPG, PNG or WEBP image.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      notify("error", "Image must not exceed 5MB.");
+      event.target.value = "";
+      return;
+    }
+
+    setExpertImageFile(file);
+    setExpertImagePreview(URL.createObjectURL(file));
   };
 
   const saveExpert = async () => {
@@ -194,18 +268,37 @@ export default function AdminCopyTradingPanel() {
     setSaving(true);
 
     try {
-      await postApi("admin_copy_expert_save", {
-        ...expertForm,
-        profit_share: profitShare,
-        minimum_amount: minimum,
-      });
+      const formData = new FormData();
 
-      notify("success", "Copy trader saved successfully.");
+      if (expertForm.id) {
+        formData.append("id", String(expertForm.id));
+      }
+
+      formData.append("name", expertForm.name.trim());
+      formData.append("handle", expertForm.handle.trim());
+      formData.append("bio", expertForm.bio.trim());
+      formData.append("profit_share", String(profitShare));
+      formData.append("minimum_amount", String(minimum));
+
+      // Preserve the existing image if no new image is selected.
+      formData.append("existing_image", expertForm.image || "");
+
+      // Include the actual image file when selected.
+      if (expertImageFile) {
+        formData.append("image_file", expertImageFile);
+      }
+
+      await postApi("admin_copy_expert_save", formData);
+
       setShowExpertForm(false);
       setExpertForm(emptyExpert);
+      setExpertImageFile(null);
+      setExpertImagePreview("");
+
       await loadData();
-    } catch (error: any) {
-      notify(error?.message || "Unable to save copy trader.", "error");
+    } catch (error) {
+      // postApi already displays the API error notification.
+      console.error("Save expert failed:", error);
     } finally {
       setSaving(false);
     }
@@ -236,7 +329,7 @@ export default function AdminCopyTradingPanel() {
       notify("success", "Trader status updated.");
       await loadData();
     } catch (error: any) {
-      notify(error?.message || "Unable to update trader status.", "error");
+      notify("error", error?.message || "Unable to update trader status.");
     }
   };
 
@@ -573,16 +666,30 @@ export default function AdminCopyTradingPanel() {
 
                 <label>
                   Symbol
-                  <input
-                    placeholder="e.g. BTCUSD"
+                  <select
                     value={tradeForm.symbol}
                     onChange={(e) =>
                       setTradeForm({
                         ...tradeForm,
-                        symbol: e.target.value.toUpperCase(),
+                        symbol: e.target.value,
                       })
                     }
-                  />
+                  >
+                    <option value="BTCUSD">BTC/USD</option>
+                    <option value="ETHUSD">ETH/USD</option>
+                    <option value="BNBUSD">BNB/USD</option>
+                    <option value="SOLUSD">SOL/USD</option>
+                    <option value="XRPUSD">XRP/USD</option>
+                    <option value="ADAUSD">ADA/USD</option>
+                    <option value="DOGEUSD">DOGE/USD</option>
+                    <option value="EURUSD">EUR/USD</option>
+                    <option value="GBPUSD">GBP/USD</option>
+                    <option value="USDJPY">USD/JPY</option>
+                    <option value="AUDUSD">AUD/USD</option>
+                    <option value="USDCAD">USD/CAD</option>
+                    <option value="XAUUSD">Gold (XAU/USD)</option>
+                    <option value="XAGUSD">Silver (XAG/USD)</option>
+                  </select>
                 </label>
 
                 <label>
@@ -767,15 +874,32 @@ export default function AdminCopyTradingPanel() {
                           </span>
                         </td>
                         <td>
-                          {trade.status === "open" ? (
+                          {trade.status === "open" &&
+                          trade.pnl_percentage === null ? (
                             <button
                               className="copy-admin-small-primary"
                               onClick={() => assignOutcome(trade)}
                             >
                               Set result
                             </button>
+                          ) : trade.status === "open" &&
+                            trade.account_mode === "real" &&
+                            trade.pnl_percentage !== null ? (
+                            <div className="copy-admin-actions">
+                              <span>
+                                {trade.result || "Outcome assigned"} (
+                                {trade.pnl_percentage}%)
+                              </span>
+
+                              <button
+                                className="copy-admin-small-primary"
+                                onClick={() => settleTrade(trade.id)}
+                              >
+                                Settle trade
+                              </button>
+                            </div>
                           ) : (
-                            trade.result || "—"
+                            <span>{trade.result || "—"}</span>
                           )}
                         </td>
                       </tr>
@@ -832,12 +956,28 @@ export default function AdminCopyTradingPanel() {
               </label>
 
               <label>
-                Profile image URL
+                Expert profile image
                 <input
-                  value={expertForm.image}
-                  onChange={(e) => updateExpertField("image", e.target.value)}
-                  placeholder="https://..."
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleExpertImageChange}
                 />
+                {expertImagePreview && (
+                  <div className="copy-admin-image-preview">
+                    <img
+                      src={expertImagePreview}
+                      alt="Expert preview"
+                      width={120}
+                      height={120}
+                      style={{
+                        width: 120,
+                        height: 120,
+                        objectFit: "cover",
+                        borderRadius: 12,
+                      }}
+                    />
+                  </div>
+                )}
               </label>
 
               <label>

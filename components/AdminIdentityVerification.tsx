@@ -19,7 +19,13 @@ type VerificationRow = {
   submitted_at: string;
 };
 
-export default function AdminIdentityVerification() {
+type AdminIdentityVerificationProps = {
+  userId?: number;
+};
+
+export default function AdminIdentityVerification({
+  userId,
+}: AdminIdentityVerificationProps) {
   const [rows, setRows] = useState<VerificationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState("all");

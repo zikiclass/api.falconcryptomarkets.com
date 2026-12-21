@@ -21,6 +21,30 @@ type WalletBalance = {
   currency: string;
   balance: string | number;
 };
+type PortfolioMetrics = {
+  mode: "real" | "demo";
+  categories: {
+    name: string;
+    value_usd: number;
+    percentage: number;
+  }[];
+  portfolio_total_usd: number;
+  unpriced_currencies: string[];
+  trading: {
+    closed_trades: number;
+    target_trades: number;
+    progress: number;
+  };
+  signals: {
+    active_count: number;
+    strength: number;
+    is_admin_override: boolean;
+  };
+  settings: {
+    trading_target: number;
+    signal_strength_override: number | null;
+  };
+};
 const names: Record<string, string> = {
   USD: "United States Dollar",
   USDT: "Tether",
@@ -34,7 +58,46 @@ const go = (path: string) =>
   navigate("/" + path.replace(/\/$/, "") + (path.includes("?") ? "" : "/"));
 function AssetList({ visible }: { visible: boolean }) {
   const { summary } = useSandbox();
+
+  const [livePrices, setLivePrices] = useState<Record<string, number>>({});
+  const [priceLoading, setPriceLoading] = useState(true);
+
   const symbols = ["BTC", "ETH", "AAPL", "USD", "USDT", "AMZN"];
+
+  const loadLivePrices = useCallback(async () => {
+    try {
+      const response = await fetch(
+        "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,tether&vs_currencies=usd",
+      );
+
+      if (!response.ok) {
+        throw new Error("Unable to retrieve live crypto prices");
+      }
+
+      const data = await response.json();
+
+      setLivePrices({
+        BTC: Number(data.bitcoin?.usd || 0),
+        ETH: Number(data.ethereum?.usd || 0),
+        USDT: Number(data.tether?.usd || 0),
+      });
+    } catch (error) {
+      console.error("Live price error:", error);
+    } finally {
+      setPriceLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadLivePrices();
+
+    const interval = window.setInterval(() => {
+      void loadLivePrices();
+    }, 60000);
+
+    return () => window.clearInterval(interval);
+  }, [loadLivePrices]);
+
   return (
     <>
       <div className="asset-title">
@@ -43,18 +106,35 @@ function AssetList({ visible }: { visible: boolean }) {
           View all assets <ChevronRight size={17} />
         </button>
       </div>
+
       <div className="asset-list">
         {symbols.map((symbol, i) => {
-          const qty = Number(
-              summary?.holdings.find((x) => x.symbol === symbol)
-                ?.units_micros || 0,
-            ),
-            value =
-              symbol === "USD"
-                ? Number(summary?.balance_cents || 0)
+          const holding = summary?.holdings.find((x) => x.symbol === symbol);
+
+          const qty =
+            symbol === "USD"
+              ? Number(summary?.balance_cents || 0) / 100
+              : Number(holding?.units_micros || 0) / 1000000;
+
+          const liveCrypto = ["BTC", "ETH", "USDT"].includes(symbol);
+
+          const price = liveCrypto
+            ? livePrices[symbol]
+            : Number(summary?.quotes[symbol] || 0) / 100;
+
+          const valueCents =
+            symbol === "USD"
+              ? Number(summary?.balance_cents || 0)
+              : liveCrypto
+                ? Math.round(qty * price * 100)
                 : Math.floor(
-                    (qty * Number(summary?.quotes[symbol] || 0)) / 1000000,
+                    (Number(holding?.units_micros || 0) *
+                      Number(summary?.quotes[symbol] || 0)) /
+                      1000000,
                   );
+
+          const priceUnavailable = liveCrypto && (!price || priceLoading);
+
           return (
             <div
               className={"asset-row " + (i >= 4 ? "extra-asset" : "")}
@@ -66,26 +146,30 @@ function AssetList({ visible }: { visible: boolean }) {
                 width="32"
                 height="32"
               />
+
               <div className="asset-name">
                 <strong>{names[symbol]}</strong>
                 <span>{symbol}</span>
               </div>
+
               <div className="asset-value">
                 <strong className="desktop-value">
-                  {visible ? money(value) : "******"}
+                  {!visible
+                    ? "******"
+                    : priceUnavailable
+                      ? "Price unavailable"
+                      : money(valueCents)}
                 </strong>
+
                 <strong className="mobile-value">
-                  {visible ? money(value) : "******"}
+                  {!visible
+                    ? "******"
+                    : priceUnavailable
+                      ? "Price unavailable"
+                      : money(valueCents)}
                 </strong>
-                <span>
-                  {visible
-                    ? symbol === "USD"
-                      ? summary.balance_cents
-                        ? "324269.1412 USD"
-                        : "0.0000 USD"
-                      : units(qty) + " " + symbol
-                    : "******"}
-                </span>
+
+                <span>{!visible ? "******" : `${units(qty)} ${symbol}`}</span>
               </div>
             </div>
           );
@@ -94,66 +178,152 @@ function AssetList({ visible }: { visible: boolean }) {
     </>
   );
 }
-function Categories() {
-  const { mode } = useSandbox();
-  const data = [
-    { name: "Crypto", value: mode === "real" ? 18 : 0, color: "#4389f6" },
-    { name: "Stocks", value: mode === "real" ? 34 : 0, color: "#91d2fa" },
-    { name: "Fiat", value: mode === "real" ? 38 : 0, color: "#5b5ad5" },
-    {
-      name: "Real Estate",
-      value: mode === "real" ? 10 : 100,
-      color: "#ff3150",
-    },
-  ];
+function Categories({
+  metrics,
+  loading,
+}: {
+  metrics: PortfolioMetrics | null;
+  loading: boolean;
+}) {
+  const colors: Record<string, string> = {
+    Crypto: "#4389f6",
+    Stocks: "#91d2fa",
+    Fiat: "#5b5ad5",
+    "Real Estate": "#ff3150",
+  };
+
+  const data = ["Crypto", "Stocks", "Fiat", "Real Estate"].map((name) => {
+    const category = metrics?.categories.find((item) => item.name === name);
+
+    return {
+      name,
+      value: category?.percentage ?? 0,
+      amount: category?.value_usd ?? 0,
+      color: colors[name],
+    };
+  });
+
   return (
     <div className="categories">
       <div className="section-label">Categories</div>
-      <div className="allocation-bar">
-        {data.map((c) => (
-          <div
-            key={c.name}
-            style={{ width: c.value + "%", background: c.color }}
-          />
-        ))}
-      </div>
-      <div className="category-grid">
-        {data.map((c) => (
-          <div key={c.name}>
-            <span className="category-name">
-              <i style={{ background: c.color }} />
-              {c.name}
-            </span>
-            <strong>{c.value}%</strong>
+
+      {loading ? (
+        <div className="ref-empty">Loading allocations...</div>
+      ) : (
+        <>
+          <div className="allocation-bar">
+            {data.map((category) => (
+              <div
+                key={category.name}
+                style={{
+                  width: `${category.value}%`,
+                  background: category.color,
+                }}
+              />
+            ))}
           </div>
-        ))}
-      </div>
+
+          <div className="category-grid">
+            {data.map((category) => (
+              <div key={category.name}>
+                <span className="category-name">
+                  <i style={{ background: category.color }} />
+                  {category.name}
+                </span>
+
+                <strong>{category.value.toFixed(1)}%</strong>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
-function Progress({ visible }: { visible: boolean }) {
-  const { summary } = useSandbox();
+function Progress({
+  visible,
+  metrics,
+  loading,
+}: {
+  visible: boolean;
+  metrics: PortfolioMetrics | null;
+  loading: boolean;
+}) {
+  const trading = metrics?.trading;
+  const signals = metrics?.signals;
+
+  const progress = Math.min(100, Math.max(0, trading?.progress ?? 0));
+
+  const strength = Math.min(100, Math.max(0, signals?.strength ?? 0));
+
+  const activeBars = Math.round((strength / 100) * 15);
+
   return (
     <div className="progress-group">
       <div className="progress-block">
         <div>
           <span>Trading progress</span>
-          <strong>{visible ? "100%" : "******"}</strong>
+
+          <strong>
+            {!visible
+              ? "******"
+              : loading
+                ? "Loading..."
+                : `${progress.toFixed(0)}%`}
+          </strong>
         </div>
+
         <div className="progress-track">
-          <i />
+          <i
+            style={{
+              width: `${progress}%`,
+              transition: "width 0.4s ease",
+            }}
+          />
         </div>
+
+        <small>
+          {!visible
+            ? "******"
+            : `${trading?.closed_trades ?? 0} of ${
+                trading?.target_trades ?? 0
+              } completed trades`}
+        </small>
       </div>
+
       <div className="progress-block signal">
         <div>
           <span>Signal strength</span>
-          <strong>100%</strong>
+
+          <strong>
+            {!visible
+              ? "******"
+              : loading
+                ? "Loading..."
+                : `${strength.toFixed(0)}%`}
+          </strong>
         </div>
+
         <div className="signal-track">
           {Array.from({ length: 15 }, (_, i) => (
-            <i key={i} />
+            <i
+              key={i}
+              style={{
+                opacity: i < activeBars ? 1 : 0.2,
+              }}
+            />
           ))}
         </div>
+
+        <small>
+          {!visible
+            ? "******"
+            : loading
+              ? "Loading..."
+              : signals?.active_count
+                ? `${signals.active_count} active signal subscription(s)`
+                : "No active signal subscription"}
+        </small>
       </div>
     </div>
   );
@@ -327,7 +497,43 @@ export default function Portfolio({
       "Top Assets",
     );
   const { summary, mode, portfolioTotal: total } = useSandbox();
+  const [portfolioMetrics, setPortfolioMetrics] =
+    useState<PortfolioMetrics | null>(null);
 
+  const [metricsLoading, setMetricsLoading] = useState(true);
+
+  const loadPortfolioMetrics = useCallback(async () => {
+    setMetricsLoading(true);
+
+    try {
+      const response = await getApi<any>("my_portfolio_metrics", {
+        mode,
+      });
+
+      const metrics = response.data?.metrics ?? response.metrics ?? null;
+
+      setPortfolioMetrics(metrics);
+    } catch (error) {
+      console.error("Unable to load portfolio metrics:", error);
+      setPortfolioMetrics(null);
+    } finally {
+      setMetricsLoading(false);
+    }
+  }, [mode]);
+
+  useEffect(() => {
+    void loadPortfolioMetrics();
+
+    const refresh = () => void loadPortfolioMetrics();
+
+    window.addEventListener("wallet:refresh", refresh);
+    window.addEventListener("account-summary:refresh", refresh);
+
+    return () => {
+      window.removeEventListener("wallet:refresh", refresh);
+      window.removeEventListener("account-summary:refresh", refresh);
+    };
+  }, [loadPortfolioMetrics]);
   const [realWallets, setRealWallets] = useState<WalletBalance[]>([]);
   const [demoWallets, setDemoWallets] = useState<WalletBalance[]>([]);
   const [walletLoading, setWalletLoading] = useState(true);
@@ -608,17 +814,26 @@ export default function Portfolio({
           )}
           {tab === "Categories" && (
             <div className="mobile-only">
-              <Categories />
+              <Categories metrics={portfolioMetrics} loading={metricsLoading} />
             </div>
           )}
         </div>
         <div className="mobile-only mobile-progress-card">
-          <Progress visible={visible} />
+          <Progress
+            visible={visible}
+            metrics={portfolioMetrics}
+            loading={metricsLoading}
+          />
         </div>
       </section>
       <section className="portfolio-aside">
-        <Categories />
-        <Progress visible={visible} />
+        <Categories metrics={portfolioMetrics} loading={metricsLoading} />
+
+        <Progress
+          visible={visible}
+          metrics={portfolioMetrics}
+          loading={metricsLoading}
+        />
       </section>
     </div>
   );

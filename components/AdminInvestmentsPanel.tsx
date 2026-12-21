@@ -43,7 +43,11 @@ type InvestmentData = {
   investments: UserInvestment[];
 };
 
-export function AdminInvestmentsPanel() {
+type AdminInvestmentsPanelProps = {
+  userId?: number;
+};
+
+export function AdminInvestmentsPanel({ userId }: AdminInvestmentsPanelProps) {
   const [orders, setOrders] = useState<InvestmentOrder[]>([]);
   const [investments, setInvestments] = useState<UserInvestment[]>([]);
   const [loading, setLoading] = useState(true);

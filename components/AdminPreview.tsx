@@ -10,7 +10,7 @@ import AdminIdentityVerification from "./AdminIdentityVerification";
 import AdminAccountLevels from "./AdminAccountLevels";
 import AdminTradeManager from "./AdminTradeManager";
 import AdminCopyTradingPanel from "./AdminCopyTradingPanel";
-
+import AdminUserPortfolioMetrics from "./AdminUserPortfolioMetrics";
 import Swal from "sweetalert2";
 const tabs = [
   "Users",
@@ -31,6 +31,7 @@ const tabs = [
   "Real Estate",
   "Stakings",
   "Minings",
+  "Portfolio-metrics",
   "Branding",
 ];
 const definitions: Record<string, { heads: string[]; rows: string[][] }> = {
@@ -1341,6 +1342,20 @@ function AdminUsersPanel() {
               ) : (
                 renderPaymentRows(withdrawals, "withdrawal")
               )}
+            </div>
+            <div className="admin-user-portfolio-section">
+              <div className="admin-user-portfolio-heading">
+                <div>
+                  <h3>Portfolio & Progress Management</h3>
+                  <p>
+                    View this user's portfolio allocation, trading progress, and
+                    signal strength. You can also configure their progress
+                    targets.
+                  </p>
+                </div>
+              </div>
+
+              <AdminUserPortfolioMetrics userId={Number(selectedUser.id)} />
             </div>
           </div>
         </div>

@@ -79,11 +79,14 @@ export async function getApi<T>(
       try {
         body = JSON.parse(rawResponse);
       } catch {
-        console.error("PHP returned invalid JSON:", rawResponse);
+        console.error(`PHP returned invalid JSON for action "${action}".`, {
+          httpStatus: response.status,
+          responseBody: rawResponse,
+        });
 
         throw new ApiError(
           response.status,
-          `Invalid API response (HTTP ${response.status}). Check the PHP error log.`,
+          `The PHP API returned invalid JSON (HTTP ${response.status}). Check the PHP error log.`,
         );
       }
     } catch (error) {

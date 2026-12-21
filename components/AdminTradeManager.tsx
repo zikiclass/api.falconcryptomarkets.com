@@ -165,7 +165,11 @@ const tradingSymbols: Record<string, string[]> = {
   ],
 };
 
-export default function AdminTradeManager() {
+type AdminTradeManagerProps = {
+  userId?: number;
+};
+
+export default function AdminTradeManager({ userId }: AdminTradeManagerProps) {
   const [trades, setTrades] = useState<Trade[]>([]);
   const [status, setStatus] = useState("all");
   const [loading, setLoading] = useState(false);
@@ -178,7 +182,8 @@ export default function AdminTradeManager() {
   const [accountMode, setAccountMode] = useState<"all" | "demo" | "real">(
     "all",
   );
-  const [userId, setUserId] = useState("");
+  const [selectedCustomerId, setSelectedCustomerId] = useState("");
+
   const [assetType, setAssetType] = useState("crypto");
   const [symbol, setSymbol] = useState("BTCUSD");
   const [direction, setDirection] = useState("buy");
@@ -254,7 +259,7 @@ export default function AdminTradeManager() {
     setError("");
     setMessage("");
 
-    if (!Number(userId) || Number(userId) <= 0) {
+    if (!Number(selectedCustomerId) || Number(selectedCustomerId) <= 0) {
       setError("Enter a valid customer user ID.");
       return;
     }
@@ -273,7 +278,7 @@ export default function AdminTradeManager() {
 
     try {
       await postApi("admin_open_trade", {
-        user_id: Number(userId),
+        user_id: Number(selectedCustomerId),
         asset_type: assetType,
         symbol,
         direction,
@@ -629,8 +634,8 @@ export default function AdminTradeManager() {
           <label className={label}>
             Select customer
             <select
-              value={userId}
-              onChange={(e) => setUserId(e.target.value)}
+              value={selectedCustomerId}
+              onChange={(e) => setSelectedCustomerId(e.target.value)}
               className={field}
               disabled={customersLoading}
             >
