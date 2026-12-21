@@ -90,12 +90,20 @@ function Shell({
 }) {
   const [menu, setMenu] = useState(false),
     [visible, setVisible] = useState(true),
-    [settings, setSettings] = useState(section === "settings");
+    [settings, setSettings] = useState(section === "settings"),
+    [showAppPopup, setShowAppPopup] = useState(true);
   const { summary, error } = useSandbox();
   useEffect(() => {
     const open = () => setSettings(true);
     window.addEventListener("settings:open", open);
     return () => window.removeEventListener("settings:open", open);
+  }, []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setShowAppPopup(false);
+    }, 10000);
+
+    return () => window.clearTimeout(timer);
   }, []);
   const service = ["support", "manage"].includes(section);
   return (
@@ -161,6 +169,90 @@ function Shell({
         open={settings}
         onClose={() => setSettings(false)}
       />
+      {showAppPopup && (
+        <div className="mobile-app-overlay">
+          <div
+            className="mobile-app-popup"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-app-title"
+          >
+            <button
+              type="button"
+              className="mobile-app-close"
+              onClick={() => setShowAppPopup(false)}
+              aria-label="Close popup"
+            >
+              ×
+            </button>
+
+            <div className="mobile-app-visual">
+              <div className="mobile-app-glow"></div>
+
+              <div className="mobile-app-phone">
+                <div className="mobile-app-speaker"></div>
+
+                <div className="mobile-app-screen">
+                  <div className="mobile-app-logo">F</div>
+                  <span>FALCON</span>
+
+                  <div className="mobile-app-screen-card">
+                    <small>YOUR FINANCIAL WORLD</small>
+                    <strong>All in one place.</strong>
+                    <div className="mobile-app-screen-line"></div>
+                    <div className="mobile-app-screen-line short"></div>
+                  </div>
+
+                  <div className="mobile-app-screen-bottom">
+                    <i></i>
+                    <i></i>
+                    <i></i>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mobile-app-floating-icon">↗</div>
+            </div>
+
+            <div className="mobile-app-content">
+              <span className="mobile-app-tag">
+                <span></span> MOBILE EXPERIENCE
+              </span>
+
+              <h2 id="mobile-app-title">
+                Your Falcon account.
+                <span> Wherever you go.</span>
+              </h2>
+
+              <p>
+                Enjoy a smoother way to access your account, monitor your
+                portfolio and stay connected with Falcon right from your mobile
+                device.
+              </p>
+
+              <button
+                type="button"
+                className="mobile-app-download"
+                onClick={() => setShowAppPopup(false)}
+              >
+                Download App <span>↓</span>
+              </button>
+
+              <button
+                type="button"
+                className="mobile-app-later"
+                onClick={() => setShowAppPopup(false)}
+              >
+                Maybe later
+              </button>
+
+              <small className="mobile-app-note">
+                Experience Falcon on the go.
+              </small>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
