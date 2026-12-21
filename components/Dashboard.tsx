@@ -91,7 +91,7 @@ function Shell({
   const [menu, setMenu] = useState(false),
     [visible, setVisible] = useState(true),
     [settings, setSettings] = useState(section === "settings"),
-    [showAppPopup, setShowAppPopup] = useState(true);
+    [showAppPopup, setShowAppPopup] = useState(false);
   const { summary, error } = useSandbox();
   useEffect(() => {
     const open = () => setSettings(true);
@@ -99,12 +99,22 @@ function Shell({
     return () => window.removeEventListener("settings:open", open);
   }, []);
   useEffect(() => {
+    const dismissed = localStorage.getItem("falcon_app_popup_dismissed");
+
+    if (dismissed === "true") return;
+
+    setShowAppPopup(true);
+
     const timer = window.setTimeout(() => {
       setShowAppPopup(false);
     }, 10000);
 
     return () => window.clearTimeout(timer);
   }, []);
+  const dismissAppPopup = () => {
+    localStorage.setItem("falcon_app_popup_dismissed", "true");
+    setShowAppPopup(false);
+  };
   const service = ["support", "manage"].includes(section);
   return (
     <div className="app-shell">
@@ -241,7 +251,7 @@ function Shell({
               <button
                 type="button"
                 className="mobile-app-later"
-                onClick={() => setShowAppPopup(false)}
+                onClick={dismissAppPopup}
               >
                 Maybe later
               </button>
