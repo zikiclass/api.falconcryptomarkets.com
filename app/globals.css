@@ -22171,3 +22171,8 @@ button.drawer-primary:active {
 .copy-swal-popup {
   z-index: 1000000 !important;
 }
+.ref-follower-count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

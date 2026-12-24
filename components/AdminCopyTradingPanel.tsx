@@ -716,7 +716,11 @@ export default function AdminCopyTradingPanel({
                             </div>
                           </div>
                         </td>
-                        <td>{expert.followers}</td>
+                        <td>
+                          {Number(
+                            expert.display_followers ?? 0,
+                          ).toLocaleString()}
+                        </td>
                         <td>{money(expert.follower_capital)}</td>
                         <td>{expert.profit_share}%</td>
                         <td>{money(expert.minimum_amount)}</td>

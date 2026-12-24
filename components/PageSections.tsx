@@ -4415,6 +4415,7 @@ type CopyExpert = {
   total_losses: number;
   total_trades: number;
   followers: number;
+  display_followers: number;
   is_copying: boolean;
   subscription_id?: number;
 };
@@ -4593,9 +4594,14 @@ function CopyTrading() {
                         {expert.name} <span className="ref-blue-tick">✿</span>
                       </strong>
                       <small>{expert.handle}</small>
-                      <p>
-                        <Copy size={12} /> <b>{expert.followers}</b>{" "}
-                        <span className="ref-muted"> Followers</span>
+                      <p className="ref-follower-count">
+                        <Copy size={12} />
+                        <b>
+                          {Number(
+                            expert.display_followers ?? 0,
+                          ).toLocaleString()}
+                        </b>
+                        <span className="ref-muted">Followers</span>
                       </p>
                     </div>
                   </header>
@@ -4708,7 +4714,9 @@ function CopyTrading() {
               </div>
               <div>
                 <span>Followers</span>
-                <strong>{selected.followers}</strong>
+                <strong>
+                  {Number(selected.display_followers ?? 0).toLocaleString()}
+                </strong>
               </div>
             </div>
 
