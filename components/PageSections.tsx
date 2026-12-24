@@ -4595,7 +4595,7 @@ function CopyTrading() {
                       <small>{expert.handle}</small>
                       <p>
                         <Copy size={12} /> <b>{expert.followers}</b>{" "}
-                        <span className="ref-muted">Followers</span>
+                        <span className="ref-muted"> Followers</span>
                       </p>
                     </div>
                   </header>

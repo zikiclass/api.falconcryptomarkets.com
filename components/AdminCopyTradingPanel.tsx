@@ -16,6 +16,32 @@ import Swal from "sweetalert2";
 
 import { getApi, postApi, notify } from "../lib/api";
 
+const showError = (message: string, title = "Something went wrong") =>
+  Swal.fire({
+    icon: "error",
+    title,
+    text: message,
+    confirmButtonText: "Okay",
+    confirmButtonColor: "#31acee",
+    heightAuto: false,
+    customClass: {
+      popup: "copy-swal-popup",
+    },
+  });
+
+const showSuccess = (message: string, title = "Success") =>
+  Swal.fire({
+    icon: "success",
+    title,
+    text: message,
+    confirmButtonText: "Continue",
+    confirmButtonColor: "#31acee",
+    heightAuto: false,
+    customClass: {
+      popup: "copy-swal-popup",
+    },
+  });
+
 type Expert = {
   id: number;
   name: string;
@@ -25,11 +51,15 @@ type Expert = {
   status: "active" | "inactive";
   profit_share: number;
   minimum_amount: number;
+
+  win_rate: number;
   total_wins: number;
   total_losses: number;
   total_trades: number;
+
   followers: number;
   follower_capital: number;
+  display_followers: number;
 };
 
 type Follower = {
@@ -77,6 +107,11 @@ type ExpertForm = {
   bio: string;
   profit_share: string;
   minimum_amount: string;
+  total_wins: string;
+  total_losses: string;
+  total_trades: string;
+  win_rate: string;
+  display_followers: string;
 };
 
 const emptyExpert: ExpertForm = {
@@ -86,6 +121,11 @@ const emptyExpert: ExpertForm = {
   bio: "",
   profit_share: "10",
   minimum_amount: "10",
+  total_wins: "0",
+  total_losses: "0",
+  total_trades: "0",
+  win_rate: "0",
+  display_followers: "0",
 };
 
 const money = (value: number | string) =>
@@ -214,8 +254,14 @@ export default function AdminCopyTradingPanel({
       handle: expert.handle,
       image: expert.image || "",
       bio: expert.bio || "",
-      profit_share: String(expert.profit_share),
-      minimum_amount: String(expert.minimum_amount),
+      profit_share: String(expert.profit_share ?? 10),
+      minimum_amount: String(expert.minimum_amount ?? 10),
+      display_followers: String(expert.display_followers ?? 0),
+
+      total_wins: String(expert.total_wins ?? 0),
+      total_losses: String(expert.total_losses ?? 0),
+      total_trades: String(expert.total_trades ?? 0),
+      win_rate: String(expert.win_rate ?? 0),
     });
 
     setExpertImageFile(null);
@@ -231,13 +277,13 @@ export default function AdminCopyTradingPanel({
     if (!file) return;
 
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      notify("error", "Choose a JPG, PNG or WEBP image.");
+      void showError("Choose a JPG, PNG or WEBP image.", "Invalid Image");
       event.target.value = "";
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      notify("error", "Image must not exceed 5MB.");
+      void showError("Image must not exceed 5MB.", "Image Too Large");
       event.target.value = "";
       return;
     }
@@ -250,18 +296,71 @@ export default function AdminCopyTradingPanel({
     const profitShare = Number(expertForm.profit_share);
     const minimum = Number(expertForm.minimum_amount);
 
+    const wins = Number(expertForm.total_wins);
+    const losses = Number(expertForm.total_losses);
+    const totalTrades = Number(expertForm.total_trades);
+    const winRate = Number(expertForm.win_rate);
+
+    const displayFollowers = Number(expertForm.display_followers);
+
+    if (!Number.isInteger(displayFollowers) || displayFollowers < 0) {
+      await showError(
+        "Displayed followers must be a non-negative whole number.",
+        "Invalid Follower Count",
+      );
+      return;
+    }
+
     if (!expertForm.name.trim() || !expertForm.handle.trim()) {
-      notify("error", "Enter the trader name and username.");
+      await showError("Enter the trader name and username.", "Invalid Details");
+
       return;
     }
 
     if (!Number.isFinite(profitShare) || profitShare < 0 || profitShare > 50) {
-      notify("error", "Profit share must be between 0 and 50%.");
+      await showError(
+        "Profit share must be between 0 and 50%.",
+        "Invalid Profit Share",
+      );
       return;
     }
 
     if (!Number.isFinite(minimum) || minimum <= 0) {
-      notify("error", "Enter a valid minimum allocation.");
+      await showError(
+        "Enter a valid minimum allocation.",
+        "Invalid Allocation",
+      );
+      return;
+    }
+
+    if (
+      !Number.isInteger(wins) ||
+      wins < 0 ||
+      !Number.isInteger(losses) ||
+      losses < 0 ||
+      !Number.isInteger(totalTrades) ||
+      totalTrades < 0
+    ) {
+      await showError(
+        "Wins, losses and trades must be whole numbers.",
+        "Invalid Statistics",
+      );
+      return;
+    }
+
+    if (wins + losses > totalTrades) {
+      await showError(
+        "Wins plus losses cannot exceed total trades.",
+        "Invalid Statistics",
+      );
+      return;
+    }
+
+    if (!Number.isFinite(winRate) || winRate < 0 || winRate > 100) {
+      await showError(
+        "Win rate must be between 0 and 100%.",
+        "Invalid Win Rate",
+      );
       return;
     }
 
@@ -279,16 +378,45 @@ export default function AdminCopyTradingPanel({
       formData.append("bio", expertForm.bio.trim());
       formData.append("profit_share", String(profitShare));
       formData.append("minimum_amount", String(minimum));
+      formData.append("display_followers", String(displayFollowers));
+      // Expert performance statistics
+      formData.append("total_wins", String(wins));
+      formData.append("total_losses", String(losses));
+      formData.append("total_trades", String(totalTrades));
+      formData.append("win_rate", String(winRate));
 
-      // Preserve the existing image if no new image is selected.
       formData.append("existing_image", expertForm.image || "");
 
-      // Include the actual image file when selected.
       if (expertImageFile) {
         formData.append("image_file", expertImageFile);
       }
 
-      await postApi("admin_copy_expert_save", formData);
+      const response = (await postApi("admin_copy_expert_save", formData)) as {
+        success?: boolean;
+        message?: string;
+        data?: {
+          id: number;
+          total_wins: number;
+          total_losses: number;
+          total_trades: number;
+          win_rate: number;
+        };
+      };
+
+      if (response?.success !== true) {
+        throw new Error(
+          response?.message || "Server did not confirm the expert update.",
+        );
+      }
+
+      await Swal.fire({
+        icon: "success",
+        title: "Expert Saved",
+        text: "The copy trader details have been updated successfully.",
+        confirmButtonText: "Continue",
+        confirmButtonColor: "#31acee",
+        heightAuto: false,
+      });
 
       setShowExpertForm(false);
       setExpertForm(emptyExpert);
@@ -297,8 +425,20 @@ export default function AdminCopyTradingPanel({
 
       await loadData();
     } catch (error) {
-      // postApi already displays the API error notification.
-      console.error("Save expert failed:", error);
+      Swal.fire({
+        icon: "error",
+        title: "Unable to Save Expert",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while saving the expert.",
+        confirmButtonText: "Okay",
+        confirmButtonColor: "#31acee",
+        heightAuto: false,
+        customClass: {
+          popup: "copy-swal-popup",
+        },
+      });
     } finally {
       setSaving(false);
     }
@@ -1004,7 +1144,7 @@ export default function AdminCopyTradingPanel({
               </label>
 
               <label>
-                Minimum follower allocation
+                Minimum allocation
                 <input
                   type="number"
                   min="0"
@@ -1013,6 +1153,86 @@ export default function AdminCopyTradingPanel({
                   onChange={(e) =>
                     updateExpertField("minimum_amount", e.target.value)
                   }
+                />
+              </label>
+              <label>
+                Displayed follower count
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={expertForm.display_followers}
+                  onChange={(e) =>
+                    updateExpertField("display_followers", e.target.value)
+                  }
+                  placeholder="e.g. 1250"
+                />
+                <small>
+                  Public-facing follower figure. This does not change actual
+                  follower records.
+                </small>
+              </label>
+              <div className="copy-admin-performance-heading">
+                <h4>Expert performance statistics</h4>
+                <p>
+                  Enter the expert's documented historical performance figures.
+                </p>
+              </div>
+
+              <label>
+                Total wins
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={expertForm.total_wins}
+                  onChange={(e) =>
+                    updateExpertField("total_wins", e.target.value)
+                  }
+                  placeholder="e.g. 85"
+                />
+              </label>
+
+              <label>
+                Total losses
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={expertForm.total_losses}
+                  onChange={(e) =>
+                    updateExpertField("total_losses", e.target.value)
+                  }
+                  placeholder="e.g. 15"
+                />
+              </label>
+
+              <label>
+                Total trades
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={expertForm.total_trades}
+                  onChange={(e) =>
+                    updateExpertField("total_trades", e.target.value)
+                  }
+                  placeholder="e.g. 100"
+                />
+              </label>
+
+              <label>
+                Win rate (%)
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={expertForm.win_rate}
+                  onChange={(e) =>
+                    updateExpertField("win_rate", e.target.value)
+                  }
+                  placeholder="e.g. 85"
                 />
               </label>
             </div>

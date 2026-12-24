@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { LanguageProvider } from "../components/LanguageProvider";
 import AppFeedback from "../components/AppFeedback";
 import { BrandingProvider } from "../components/Branding";
+import GlobalChat from "../components/GlobalChat";
+
 export const metadata: Metadata = {
   title: "Dashboard",
   description: "Dashboard interface recreation",
@@ -12,6 +14,7 @@ export const metadata: Metadata = {
     apple: "/assets/falcon.svg",
   },
 };
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -20,7 +23,10 @@ export default function RootLayout({
       <body>
         <BrandingProvider>
           <LanguageProvider>
-            <AppFeedback>{children}</AppFeedback>
+            <AppFeedback>
+              {children}
+              <GlobalChat />
+            </AppFeedback>
           </LanguageProvider>
         </BrandingProvider>
       </body>
